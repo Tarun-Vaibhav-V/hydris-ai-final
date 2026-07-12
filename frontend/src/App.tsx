@@ -11,10 +11,14 @@ import { TopNav, LayerSelector, Legend, BasemapToggle, FuturePanel, WeightsPanel
 import { loadBasins, loadSites, loadFutures, getRiskCache, fetchSubbasins } from "./lib/data";
 import type { BasinFeature, Site } from "./lib/data";
 import { LAYERS } from "./lib/risk";
+import LandingView from "./components/LandingView";
+import LoginView from "./components/LoginView";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/auth.css";
 
 export default function App() {
+  const [appState, setAppState] = useState<"landing" | "login" | "app">("landing");
   const [basins, setBasins] = useState<BasinFeature[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [futures, setFutures] = useState<Record<number, any>>({});
@@ -112,6 +116,17 @@ export default function App() {
   };
 
   const hasRightSidebar = view === "map" && !!selected;
+
+  if (appState === "landing") {
+    return <LandingView onLoginClick={() => setAppState("login")} />;
+  }
+
+  if (appState === "login") {
+    return <LoginView onBack={() => setAppState("landing")} onLogin={(email) => {
+      console.log(`Logged in as: ${email}`);
+      setAppState("app");
+    }} />;
+  }
 
   return (
     <div style={{ position: "relative", height: "100%", overflow: "hidden" }}>

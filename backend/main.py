@@ -439,3 +439,38 @@ def subbasins(lat: float, lng: float, level: int = 9, radius_km: float = 75):
         _subs_cache.pop(next(iter(_subs_cache)))
     _subs_cache[key] = fc
     return fc
+
+# ---------- Organization & User CRUD ----------
+
+class OrgBody(BaseModel):
+    name: str
+
+@app.post("/organizations")
+def create_organization(body: OrgBody):
+    res = supa.client().table("organizations").insert({"name": body.name}).execute()
+    if not res.data:
+        raise HTTPException(500, "Failed to create organization")
+    return res.data[0]
+
+@app.get("/organizations")
+def list_organizations():
+    res = supa.client().table("organizations").select("*").execute()
+    return res.data
+
+class UserBody(BaseModel):
+    id: str  # auth.users id
+    org_id: str
+    role: str = "viewer"
+
+@app.post("/users")
+def create_user_profile(body: UserBody):
+    res = supa.client().table("user_profiles").upsert(body.model_dump()).execute()
+    if not res.data:
+        raise HTTPException(500, "Failed to create user profile")
+    return res.data[0]
+
+@app.get("/users/{org_id}")
+def list_org_users(org_id: str):
+    res = supa.client().table("user_profiles").select("*").eq("org_id", org_id).execute()
+    return res.data
+
