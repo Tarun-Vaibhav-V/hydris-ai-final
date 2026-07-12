@@ -115,6 +115,15 @@ function Result({ data }: { data: any }) {
         {data.persisted && <span className="pill" style={{ border: "1px solid #1a9850", color: "#5bd08a" }}>✓ saved to Supabase</span>}
       </div>
 
+      {/* degraded-LLM disclosure: quota exhaustion must never read as fraud */}
+      {data.llm_status?.degraded && (
+        <div style={{ border: "1px solid var(--chip-proxy)", borderRadius: 10, padding: "10px 14px", marginBottom: 12, fontSize: 12, lineHeight: 1.55 }}>
+          <b style={{ color: "var(--chip-proxy)" }}>⚠ AI extraction degraded:</b> {data.llm_status.reason}.{" "}
+          <span style={{ color: "var(--muted)" }}>{data.llm_status.impact}. Grades below reflect missing
+          extraction parameters, not disproven claims — re-run when the AI quota resets.</span>
+        </div>
+      )}
+
       {/* grade banner + summary tiles */}
       <div className="ev-grade-row">
         <div className="ev-grade" style={{ borderColor: gradeColor[g?.cdp_grade] ?? "var(--border)" }}>

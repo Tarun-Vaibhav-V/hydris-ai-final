@@ -125,6 +125,17 @@ Claimed annual recharge benefit: 30,000 m3/yr.
 # ---------------------------------------------------------------------------
 # Groq helpers
 # ---------------------------------------------------------------------------
+_LAST_LLM_ERROR: str | None = None
+
+
+def _note_llm_failure(e: Exception):
+    """Remember WHY the LLM path degraded so the result can disclose it."""
+    global _LAST_LLM_ERROR
+    s = str(e)
+    _LAST_LLM_ERROR = ("Groq rate limit reached (daily token cap) - retry later"
+                       if "rate_limit" in s or "429" in s else f"Groq error: {s[:100]}")
+
+
 def _groq():
     from groq import Groq
     return Groq(api_key=os.environ["GROQ_API_KEY"])
@@ -207,7 +218,8 @@ def classify_extract(doc: dict) -> dict:
             meta["validity_end"] = _norm_date(meta.get("validity_end"))
             meta["doc_date"] = _norm_date(meta.get("doc_date"))
             meta["_engine"] = "groq"
-        except Exception:
+        except Exception as e:
+            _note_llm_failure(e)
             meta = None
     if meta is None:
         meta = _kw_classify(text)
@@ -246,7 +258,7 @@ _CLAIM_KW = {
 }
 
 
-def extract_claims(doc: dict) -> list:
+def extract_claims(doc: dict, doc_type: str | None = None) -> list:
     """Pull intervention benefit claims + their parameters from one document."""
     text = doc["text"]
     if os.environ.get("GROQ_API_KEY"):
@@ -257,17 +269,34 @@ def extract_claims(doc: dict) -> list:
                 messages=[{"role": "system", "content": CLAIMS_PROMPT},
                           {"role": "user", "content": text[:4000]}])
             claims = json.loads(resp.choices[0].message.content).get("claims", [])
-            return [c for c in claims if c.get("intervention") in formulas.INTERVENTION_FORMULAS]
-        except Exception:
-            pass
-    # keyword fallback: detect intervention + first "<n> m3/yr" number
+            out = [c for c in claims if c.get("intervention") in formulas.INTERVENTION_FORMULAS]
+            for c in out:
+                c["engine"] = "groq"
+            return out
+        except Exception as e:
+            _note_llm_failure(e)
+    # keyword fallback. Intervention claims only live in stewardship documents —
+    # never mint a "claim" out of a water-balance table, lab report or permit
+    # (the old fallback turned the 520,000 m3/yr withdrawal row into a fake
+    # rainwater-harvesting claim).
+    if doc_type not in (None, "stewardship_replenishment", "other"):
+        return []
     low = text.lower()
     itype = next((v for k, v in _CLAIM_KW.items() if k in low), None)
     if not itype:
         return []
-    m = re.search(r"([\d,]+)\s*m3", text)
-    val = float(m.group(1).replace(",", "")) if m else None
-    return [{"intervention": itype, "claimed_value": val, "claimed_unit": "m3/yr", "params": {}}]
+    # prefer the m3/yr figure on the line that states the claim/benefit
+    val = None
+    for line in text.splitlines():
+        m = re.search(r"([\d,]+(?:\.\d+)?)\s*m3\s*/?\s*yr", line, re.I)
+        if m and re.search(r"claim|benefit", line, re.I):
+            val = float(m.group(1).replace(",", ""))
+            break
+    if val is None:
+        m = re.search(r"([\d,]+(?:\.\d+)?)\s*m3\s*/?\s*yr", text, re.I)
+        val = float(m.group(1).replace(",", "")) if m else None
+    return [{"intervention": itype, "claimed_value": val, "claimed_unit": "m3/yr",
+             "params": {}, "engine": "keyword"}]
 
 
 # ---------------------------------------------------------------------------
@@ -393,11 +422,24 @@ def run_pipeline(docs: list, lat: float | None = None, lng: float | None = None,
     rain_m = formulas.gee_annual_rainfall_m(lat, lng) if (lat is not None and lng is not None) else None
     verified_claims = []
     for a, d in zip(artefacts, docs):
-        for cl in extract_claims(d):
+        for cl in extract_claims(d, a.get("type")):
             v = formulas.verify_claim(cl, lat, lng, doc_confidence=a.get("type_confidence", 70), rain_m=rain_m)
             v["document"] = d["name"]
+            v["extraction_engine"] = cl.get("engine")
             verified_claims.append(v)
     grading = formulas.overall_grade(verified_claims, coverage_pct)
+
+    # disclose LLM degradation instead of silently grading everything F:
+    # keyword extraction can't pull formula parameters, so claims land in
+    # "insufficient_inputs" — the reader must know that's a quota issue, not fraud
+    kw_steps = (sum(1 for x in artefacts if x.get("_engine") == "keyword")
+                + sum(1 for c in verified_claims if c.get("extraction_engine") == "keyword"))
+    llm_status = ({"degraded": True,
+                   "reason": _LAST_LLM_ERROR or "GROQ_API_KEY not configured",
+                   "impact": ("keyword fallback used for some extraction steps; formula "
+                              "parameters may be missing, so affected claims read "
+                              "'insufficient inputs' instead of being verified")}
+                  if kw_steps else {"degraded": False})
 
     result = {
         "artefacts": artefacts,
@@ -406,6 +448,7 @@ def run_pipeline(docs: list, lat: float | None = None, lng: float | None = None,
         "gaps": gaps,
         "claims": verified_claims,
         "grading": grading,
+        "llm_status": llm_status,
         "draft": draft,
         "summary": {"documents": len(docs), "cdp_questions": len(CDP_QUESTIONS),
                     "answered": answered, "coverage_pct": coverage_pct, "gaps": len(gaps),
