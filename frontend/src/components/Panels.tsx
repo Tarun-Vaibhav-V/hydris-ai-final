@@ -46,7 +46,7 @@ export function TopNav({ view, onView, onGo, onSignOut }: {
           </button>
         </div>
       )}
-      <span style={{ fontSize: 10, color: "var(--faint)", flexShrink: 0 }}>
+      <span className="nav-attn" style={{ fontSize: 10, color: "var(--faint)" }}>
         Data: WRI Aqueduct 4.0 · CC-BY 4.0
       </span>
       {onSignOut && (

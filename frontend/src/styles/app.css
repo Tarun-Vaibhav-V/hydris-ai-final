@@ -291,6 +291,11 @@
 }
 
 /* ---------- Responsive: narrow screens ---------- */
+/* the sign-out button must never be pushed off-screen — the attribution
+   text is the first thing to give way on narrower windows */
+.nav-attn { flex-shrink: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 1280px) { .nav-attn { display: none; } }
+
 @media (max-width: 1023px) {
   .topnav { padding: 0 12px; gap: 8px; }
   .header-search input[type="text"] { width: 160px; }
