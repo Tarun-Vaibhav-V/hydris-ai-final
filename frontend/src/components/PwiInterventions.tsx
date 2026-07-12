@@ -152,12 +152,19 @@ Ask me anything about the recommended timeline, cost allocations, or how to reso
         </div>
       </div>
 
-      {/* Main Grid Layout: Left for Stepper + Chat Advisor, Right for Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 20 }}>
-        
-        {/* LEFT COLUMN: Stepper + Conversational Advisor */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-          
+      {/* 1. Executive summary on top */}
+      {data.narrative && (
+        <div className="pwi-card" style={{ border: "1px solid rgba(255, 255, 255, 0.08)", background: "rgba(255, 255, 255, 0.02)", padding: "14px 20px" }}>
+          <div style={{ fontSize: 10.5, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600, marginBottom: 6 }}>
+            Executive Summary
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--text)", lineHeight: 1.6 }}>{data.narrative}</div>
+        </div>
+      )}
+
+      {/* 2. Phased roadmap + Chat Advisor — side by side */}
+      <div className="pwi-int-grid">
+
           {/* Stepper Card */}
           <div className="pwi-card" style={{ border: "1px solid rgba(255, 255, 255, 0.08)", background: "var(--card-bg, rgba(20, 20, 25, 0.65))" }}>
             <div style={{ fontSize: 11, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600, marginBottom: 12 }}>
@@ -309,10 +316,10 @@ Ask me anything about the recommended timeline, cost allocations, or how to reso
               </button>
             </div>
           </div>
-        </div>
+      </div>
 
-        {/* RIGHT COLUMN: Intervention table + ⓘ reference guide + hover detail card */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {/* 3. Recommended interventions — full width, below */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
 
           {/* Header: count + ⓘ toggle for the priority/cost guide */}
           <div className="pwi-card" style={{ border: "1px solid rgba(255, 255, 255, 0.06)", background: "rgba(255, 255, 255, 0.02)", padding: "12px 16px" }}>
@@ -372,8 +379,8 @@ Ask me anything about the recommended timeline, cost allocations, or how to reso
               <div style={{ color: "var(--faint)", fontSize: 13 }}>No interventions found for the active filter.</div>
             </div>
           ) : (
-            <div className="pwi-card" style={{ border: "1px solid rgba(255, 255, 255, 0.08)", background: "var(--card-bg, rgba(20, 20, 25, 0.65))", padding: 0, overflow: "hidden" }}>
-              <div style={{ overflowX: "auto" }}>
+            <div className="pwi-card" style={{ border: "1px solid rgba(255, 255, 255, 0.08)", background: "var(--card-bg, rgba(20, 20, 25, 0.65))", padding: 0, overflow: "hidden", minWidth: 0 }}>
+              <div style={{ overflowX: "auto", minWidth: 0 }}>
                 <table className="pwi-int-table">
                   <thead>
                     <tr>
@@ -452,18 +459,6 @@ Ask me anything about the recommended timeline, cost allocations, or how to reso
           )}
 
         </div>
-
-      </div>
-
-      {/* Narrative summary card */}
-      {data.narrative && (
-        <div className="pwi-card" style={{ border: "1px solid rgba(255, 255, 255, 0.08)", background: "rgba(255, 255, 255, 0.02)", padding: "14px 20px" }}>
-          <div style={{ fontSize: 10.5, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.08em", fontWeight: 600, marginBottom: 6 }}>
-            Executive Narrative Summary
-          </div>
-          <div style={{ fontSize: 12, color: "var(--text)", lineHeight: 1.6 }}>{data.narrative}</div>
-        </div>
-      )}
 
       {/* Footer disclaimer */}
       <div style={{ fontSize: 9.5, color: "var(--faint)", textAlign: "center", marginTop: 4 }}>

@@ -267,6 +267,44 @@ export async function fetchPwiDemo(): Promise<any | null> {
   return null;
 }
 
+/** PS5 Evidence & Disclosure Agent — labeled SYNTHETIC demo run. */
+export async function fetchEvidenceDemo(): Promise<any | null> {
+  try {
+    const r = await fetch(`${API_URL}/evidence/demo`);
+    if (r.ok) return await r.json();
+  } catch { /* API down */ }
+  return null;
+}
+
+/** Analyze supplied document text through the evidence pipeline (classify→map→gap→verify→draft). */
+export async function analyzeEvidence(documents: { name: string; text: string }[], site?: any, persist = false): Promise<any> {
+  const r = await fetch(`${API_URL}/evidence/analyze`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ documents, site, persist }),
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.detail ?? `HTTP ${r.status}`);
+  return await r.json();
+}
+
+/** Multi-file upload (PDF/xlsx/txt). Server extracts text, runs verify+disclosure, optionally saves to Supabase. */
+export async function uploadEvidence(
+  files: File[],
+  site?: { id?: string; name?: string; lat?: number; lng?: number; pfaf_id?: number },
+  persist = false,
+): Promise<any> {
+  const fd = new FormData();
+  files.forEach((f) => fd.append("files", f));
+  if (site?.id) fd.append("site_id", site.id);
+  if (site?.name) fd.append("name", site.name);
+  if (site?.lat != null) fd.append("lat", String(site.lat));
+  if (site?.lng != null) fd.append("lng", String(site.lng));
+  if (site?.pfaf_id != null) fd.append("pfaf_id", String(site.pfaf_id));
+  fd.append("persist", String(persist));
+  const r = await fetch(`${API_URL}/evidence/upload`, { method: "POST", body: fd });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.detail ?? `HTTP ${r.status}`);
+  return await r.json();
+}
+
 /** LLM intervention planner — reads computed PWI results (gaps + live basin context)
  * and returns prioritized interventions with duration/benefit/cost/phase + roadmap. */
 export async function pwiRecommend(results: any[]): Promise<any | null> {

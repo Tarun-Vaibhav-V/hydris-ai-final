@@ -7,6 +7,7 @@ import NewsPanel from "./components/NewsPanel";
 import PortfolioView from "./components/PortfolioView";
 import PwiView from "./components/PwiView";
 import CopilotView from "./components/CopilotView";
+import EvidenceView from "./components/EvidenceView";
 import { TopNav, LayerSelector, Legend, BasemapToggle, FuturePanel, WeightsPanel } from "./components/Panels";
 import { loadBasins, loadSites, loadFutures, getRiskCache, fetchSubbasins } from "./lib/data";
 import type { BasinFeature, Site } from "./lib/data";
@@ -24,7 +25,7 @@ export default function App() {
   const [basins, setBasins] = useState<BasinFeature[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [futures, setFutures] = useState<Record<number, any>>({});
-  const [view, setView] = useState<"map" | "portfolio" | "pwi" | "copilot">("map");
+  const [view, setView] = useState<"map" | "portfolio" | "pwi" | "copilot" | "evidence">("map");
   const [layerId, setLayerId] = useState("overall");
   const [basemap, setBasemap] = useState<"dark" | "light" | "sat">("dark");
   const [selected, setSelected] = useState<Site | null>(null);
@@ -149,6 +150,7 @@ export default function App() {
         />
       )}
       {view === "pwi" && <PwiView selectedSite={selected ? { name: selected.name, lat: selected.lat, lng: selected.lng } : null} />}
+      {view === "evidence" && <EvidenceView />}
       {view === "copilot" && <CopilotView />}
 
       {/* ── Header bar (fixed, full-width) ── */}

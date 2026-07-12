@@ -19,3 +19,5 @@ Thumbs.db
 
 # local scratch
 *.log
+
+frontend/tsconfig.tsbuildinfo
