@@ -14,7 +14,7 @@ export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi" | "
       </div>
       <div className="view-toggle">
         <button className={view === "map" ? "on" : ""} onClick={() => onView("map")}>Map</button>
-        <button className={view === "portfolio" ? "on" : ""} onClick={() => onView("portfolio")}>Portfolio</button>
+        <button className={view === "portfolio" ? "on" : ""} onClick={() => onView("portfolio")}>Basin Scores</button>
         <button className={view === "pwi" ? "on" : ""} onClick={() => onView("pwi")}>PWI</button>
         <button className={view === "copilot" ? "on" : ""} onClick={() => onView("copilot")}>Copilot</button>
       </div>
