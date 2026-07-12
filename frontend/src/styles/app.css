@@ -122,7 +122,14 @@
 }
 
 /* ---------- PWI intervention table + hover detail card ---------- */
-.pwi-int-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+/* Planner: phased roadmap + chat advisor side by side; interventions table full-width below.
+   align-items:start keeps the (shorter) roadmap from stretching to the chat's height. */
+/* minmax(0,1fr) (not bare 1fr) so a wide-min-content child — the chat's nowrap
+   suggestion chips — can't steal width; both columns stay truly equal. */
+.pwi-int-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .pwi-int-grid { grid-template-columns: 1fr; } }
+
+.pwi-int-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 12px; }
 .pwi-int-table th {
   text-align: left; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.07em;
   color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--border);
@@ -312,3 +319,48 @@
   .fab { right: 16px !important; }
   .addsite { right: 16px !important; }
 }
+
+/* ---------- Evidence & Disclosure Agent (PS5) ---------- */
+.evidence { position: fixed; top: 56px; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--bg); overflow-y: auto; }
+.ev-inner { max-width: 1000px; margin: 0 auto; padding: 32px 24px 48px; }
+.ev-textarea {
+  width: 100%; min-height: 140px; resize: vertical; font-family: var(--font-ui); font-size: 12px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: var(--r-btn);
+  color: var(--text); padding: 10px 12px; line-height: 1.5;
+}
+.ev-textarea:focus { outline: none; border-color: var(--accent); }
+.ev-artefact { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
+.ev-artefact:first-of-type { border-top: none; }
+.ev-cov { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.ev-cov:first-of-type { border-top: none; }
+.ev-gap { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.ev-gap:first-of-type { border-top: none; }
+.ev-draft { padding: 10px 0; border-top: 1px solid var(--border); }
+.ev-draft:first-of-type { border-top: none; }
+.ev-cite {
+  display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 10px;
+  background: rgba(88,166,255,0.12); border: 1px solid var(--chip-computed); color: var(--chip-computed);
+  font-family: var(--font-num); font-size: 10px;
+}
+@media (max-width: 820px) { .evidence .pwi-tiles { grid-template-columns: repeat(2, 1fr) !important; } }
+
+/* PS5 evidence — grade banner + verification table */
+.ev-grade-row { display: flex; align-items: stretch; gap: 12px; margin-bottom: 16px; }
+.ev-grade {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 120px; padding: 12px 18px; background: var(--panel);
+  border: 2px solid var(--border); border-radius: var(--r-card);
+}
+.ev-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.ev-table thead th {
+  text-align: left; padding: 8px 10px; font-size: 10px; font-weight: 600;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+}
+.ev-table tbody td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.ev-table tbody tr:last-child td { border-bottom: none; }
+.ev-gradechip {
+  display: inline-block; min-width: 22px; text-align: center; padding: 2px 7px;
+  border-radius: 6px; font-family: var(--font-num); font-weight: 700; font-size: 12px;
+}
+@media (max-width: 820px) { .ev-grade-row { flex-direction: column; } }

@@ -5,8 +5,8 @@ import type { Site } from "../lib/data";
 
 /* ---------- Top nav (56px, full-width header with embedded search) ---------- */
 export function TopNav({ view, onView, onGo }: {
-  view: "map" | "portfolio" | "pwi" | "copilot";
-  onView: (v: "map" | "portfolio" | "pwi" | "copilot") => void;
+  view: "map" | "portfolio" | "pwi" | "copilot" | "evidence";
+  onView: (v: "map" | "portfolio" | "pwi" | "copilot" | "evidence") => void;
   onGo?: (p: { lat: number; lng: number; label: string }) => void;
 }) {
   const [q, setQ] = useState("");
@@ -31,6 +31,7 @@ export function TopNav({ view, onView, onGo }: {
         <button className={view === "map" ? "on" : ""} onClick={() => onView("map")}>Map</button>
         <button className={view === "portfolio" ? "on" : ""} onClick={() => onView("portfolio")}>Basin Scores</button>
         <button className={view === "pwi" ? "on" : ""} onClick={() => onView("pwi")}>PWI</button>
+        <button className={view === "evidence" ? "on" : ""} onClick={() => onView("evidence")}>Evidence</button>
         <button className={view === "copilot" ? "on" : ""} onClick={() => onView("copilot")}>Copilot</button>
       </div>
       {view === "map" && onGo && (

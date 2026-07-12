@@ -130,6 +130,97 @@ class TestPWIEngine:
         assert r["site_pwi"]["value"] is not None
 
 
+class TestEvidenceAgent:
+    """PS5 Evidence & Disclosure Agent — deterministic pipeline checks (offline, no LLM)."""
+
+    def test_keyword_classify_permit(self):
+        import evidence
+        m = evidence._kw_classify("CONSENT TO OPERATE — Pollution Control Board. Valid until 31-Dec-2024.")
+        assert m["type"] == "discharge_permit"
+        assert m["validity_end"] == "2024-12-31"  # date normalised
+
+    def test_map_to_cdp(self):
+        import evidence
+        arts = [{"name": "wb.xlsx", "type": "meter_water_balance"},
+                {"name": "lab.pdf", "type": "effluent_lab_report", "accredited": True}]
+        cov = evidence.map_to_cdp(arts)
+        assert "wb.xlsx" in cov["W1.2"]          # meter -> water accounting
+        assert "lab.pdf" in cov["W5.1a"]         # lab -> discharge quality
+        assert "lab.pdf" in cov["W9.1"]          # accredited -> verification
+
+    def test_verification_needs_accreditation(self):
+        import evidence
+        cov = evidence.map_to_cdp([{"name": "lab.pdf", "type": "effluent_lab_report", "accredited": False}])
+        assert cov["W9.1"] == []                 # non-accredited lab does NOT satisfy W9.1
+
+    def test_gap_detect_flags_expired_permit(self):
+        import evidence
+        arts = [{"name": "p.pdf", "type": "discharge_permit", "type_label": "Discharge Permit",
+                 "validity_end": "2000-01-01", "accredited": False}]
+        gaps = evidence.detect_gaps(arts, evidence.map_to_cdp(arts))
+        assert any(g["kind"] == "EXPIRED" for g in gaps)
+
+    def test_template_draft_only_cites_provided_docs(self):
+        import evidence
+        arts = [{"name": "wb.xlsx", "type": "meter_water_balance", "type_label": "Meter / Water-Balance Record",
+                 "parameters": {}, "volumes_m3_yr": {"withdrawal": 520000}}]
+        cov = evidence.map_to_cdp(arts)
+        draft = evidence._template_draft(cov, arts)
+        assert draft["engine"] == "template"
+        for r in draft["responses"]:
+            for c in r["citations"]:
+                assert c == "wb.xlsx"            # never cites a document not supplied
+
+
+class TestFormulaVerification:
+    """PS5 formula recompute + A–F grading (offline; rainfall supplied, no GEE call)."""
+
+    def test_rwh_recompute_and_grade(self):
+        import formulas
+        # 5000 m² × 1.0 m × 0.8 = 4000; claim 4000 -> 0% -> verified, grade A (sound)
+        c = {"intervention": "rainwater_harvesting", "claimed_value": 4000,
+             "params": {"catchment_area_m2": 5000, "runoff_coeff": 0.8}}
+        r = formulas.verify_claim(c, rain_m=1.0)
+        assert r["recomputed_value"] == 4000.0
+        assert r["deviation_pct"] == 0.0
+        assert r["verified"] is True and r["grade"] == "A"
+
+    def test_overstated_claim_flagged_F(self):
+        import formulas
+        # recompute 10000×1.0×0.3=3000; claim 30000 -> 900% -> flagged F
+        c = {"intervention": "groundwater_recharge", "claimed_value": 30000,
+             "params": {"area_m2": 10000, "recharge_coeff": 0.3}}
+        r = formulas.verify_claim(c, rain_m=1.0)
+        assert r["verified"] is False and r["grade"] == "F"
+        assert r["direction"] == "over-stated"
+
+    def test_weak_formula_capped_at_C(self):
+        import formulas
+        # exact match (0% deviation) but weak formula -> grade capped at C
+        c = {"intervention": "wetland_restoration", "claimed_value": 45000,
+             "params": {"wetland_area_ha": 12, "recharge_rate": 3750}}
+        r = formulas.verify_claim(c)
+        assert r["status"] == "not_numerically_verifiable"
+        assert r["grade"] == "C"                      # never better than C
+
+    def test_sound_formula_can_reach_A_but_calibration_cap_B(self):
+        import formulas
+        # a perfect match on a needs_calibration formula still caps at B
+        c = {"intervention": "groundwater_recharge", "claimed_value": 3000,
+             "params": {"area_m2": 10000, "recharge_coeff": 0.3}}
+        r = formulas.verify_claim(c, rain_m=1.0)
+        assert r["deviation_pct"] == 0.0 and r["grade"] == "B"   # capped by soundness
+
+    def test_overall_grade_rollup(self):
+        import formulas
+        claims = [{"grade": "A", "verified": True, "recomputed_value": 1000},
+                  {"grade": "F", "verified": False, "recomputed_value": 500}]
+        roll = formulas.overall_grade(claims, coverage_pct=100)
+        assert roll["verified_pct"] == 50.0
+        assert roll["verified_benefit_m3_yr"] == 1000.0   # only verified benefits count
+        assert roll["cdp_grade"] in ("C", "B")
+
+
 LIVE = os.environ.get("SUPABASE_URL") and os.environ.get("GEE_PROJECT")
 
 

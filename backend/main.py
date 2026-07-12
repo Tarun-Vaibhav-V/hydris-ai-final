@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -297,6 +297,88 @@ def pwi_chat(body: PwiChatBody):
     
     ans = rec.pwi_chat(body.message, history_dicts, body.results)
     return {"answer": ans}
+
+
+# ---------- PS5: Evidence & Disclosure Agent ----------
+
+@app.get("/evidence/demo")
+def evidence_demo():
+    """Run the full pipeline on labeled SYNTHETIC sample documents
+    (Ingest→Classify→Extract→Map→Gap-detect→citation-backed CDP draft)."""
+    import evidence
+    return evidence.demo()
+
+
+class EvidenceDoc(BaseModel):
+    name: str
+    text: str
+
+
+class EvidenceBody(BaseModel):
+    documents: list[EvidenceDoc]
+    site: dict | None = None          # {id,name,lat,lng,pfaf_id} — enables verify + persist
+    persist: bool = False
+
+
+@app.post("/evidence/analyze")
+def evidence_analyze(body: EvidenceBody):
+    """Analyze supplied document text: classify → map → gap → verify claims → grade → draft.
+    If `site` (with lat/lng) is given, GEE recompute runs; if `persist`, results are saved to Supabase."""
+    import evidence
+    if not body.documents:
+        raise HTTPException(422, "at least one document (name + text) required")
+    site = body.site or {}
+    return evidence.run_pipeline(
+        [{"name": d.name, "text": d.text} for d in body.documents],
+        lat=site.get("lat"), lng=site.get("lng"),
+        site=body.site if body.persist else None, persist=body.persist)
+
+
+def _extract_text(name: str, raw: bytes) -> str:
+    """Turn an uploaded PDF / xlsx / text file into plain text for the pipeline."""
+    low = name.lower()
+    try:
+        if low.endswith(".pdf"):
+            import io
+            from pypdf import PdfReader
+            r = PdfReader(io.BytesIO(raw))
+            return "\n".join((p.extract_text() or "") for p in r.pages)
+        if low.endswith((".xlsx", ".xlsm")):
+            import io
+            import openpyxl
+            wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True, read_only=True)
+            lines = []
+            for ws in wb.worksheets:
+                for row in ws.iter_rows(values_only=True):
+                    cells = [str(c) for c in row if c is not None and str(c).strip()]
+                    if cells:
+                        lines.append(" | ".join(cells))
+            return "\n".join(lines)
+    except Exception as e:
+        return f"[could not extract text from {name}: {str(e)[:120]}]"
+    return raw.decode("utf-8", errors="replace")   # txt / csv / md
+
+
+@app.post("/evidence/upload")
+async def evidence_upload(files: list[UploadFile] = File(...),
+                          site_id: str | None = Form(None), name: str | None = Form(None),
+                          lat: float | None = Form(None), lng: float | None = Form(None),
+                          pfaf_id: int | None = Form(None), persist: bool = Form(False)):
+    """Multi-file upload (PDF / xlsx / txt). Extracts text server-side, runs the full
+    verification+disclosure pipeline, and (if persist) saves to Supabase."""
+    import evidence
+    if not files:
+        raise HTTPException(422, "upload at least one file")
+    docs = []
+    for f in files:
+        raw = await f.read()
+        docs.append({"name": f.filename, "text": _extract_text(f.filename, raw)})
+    site = None
+    if site_id:
+        site = {"id": site_id, "name": name or site_id, "lat": lat, "lng": lng, "pfaf_id": pfaf_id}
+    return evidence.run_pipeline(docs, lat=lat, lng=lng,
+                                 site=site if persist else None, persist=persist)
+
 
 # ---------- factory input: add a site end-to-end ----------
 
