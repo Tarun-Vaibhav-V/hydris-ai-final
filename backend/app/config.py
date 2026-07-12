@@ -17,6 +17,8 @@ PDF_PATHS = [
     DATA_DIR / "COMPENDIUM-OF-BEST-PRACTICES-IN-WATER-MANAGEMENT-3.0_Water-Resources-Vertical_2_8_23.pdf",
     DATA_DIR / "Industrial_Water_Management_Strategies.pdf",
     DATA_DIR / "Integrated_water_management.pdf",
+    DATA_DIR / "volumetric-water-benefit-accounting-2-0.pdf",
+    DATA_DIR / "FINAL_GUIDEBOOK_WQBA_WRI-LimnoTech-TNC.pdf",
 ]
 
 DB_PATH = BUILD_DIR / "portfolio.db"
