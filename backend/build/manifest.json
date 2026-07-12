@@ -1,0 +1,314 @@
+{
+  "sheets": [
+    {
+      "sheet": "README",
+      "table": null,
+      "title": "PepsiCo Water Stewardship Portfolio",
+      "subtitle": "Data legend, methodology and source list",
+      "columns": [],
+      "n_rows": 0,
+      "note": "no tabular block detected (narrative sheet)"
+    },
+    {
+      "sheet": "01 Company Info",
+      "table": "company_info",
+      "title": "1. Company Information",
+      "subtitle": "PepsiCo, Inc. — FY2025 profile",
+      "columns": [
+        "Field",
+        "Value",
+        "Data Status",
+        "Source"
+      ],
+      "n_rows": 17
+    },
+    {
+      "sheet": "02 Site Portfolio",
+      "table": "site_portfolio",
+      "title": "2. Site Portfolio",
+      "subtitle": "8 representative high-water-risk manufacturing sites (illustrative unless noted)",
+      "columns": [
+        "Site ID",
+        "Site Name",
+        "Country",
+        "Region",
+        "Approx. Coordinates",
+        "Basin",
+        "Product Category",
+        "Employees (est.)",
+        "High-Water-Risk",
+        "Data Status",
+        "Notes / Source"
+      ],
+      "n_rows": 9
+    },
+    {
+      "sheet": "03 Basin Risk",
+      "table": "basin_risk",
+      "title": "3. Basin Risk Profile",
+      "subtitle": "Illustrative, regionally-informed ratings (directionally grounded in well-documented basin conditions)",
+      "columns": [
+        "Site",
+        "Basin",
+        "Water Stress",
+        "Flood Risk",
+        "Drought Risk",
+        "Groundwater Decline",
+        "Seasonal Variability",
+        "Water Quality Issues",
+        "Water Accessibility",
+        "Climate Exposure",
+        "Data Status",
+        "Overall Risk Score (0-100)"
+      ],
+      "n_rows": 8
+    },
+    {
+      "sheet": "04 Water Balance",
+      "table": "water_balance",
+      "title": "4. Water Balance",
+      "subtitle": "Illustrative site-level operational figures (m3/year). All 8 illustrative sites reflect the real, disclosed fact that PepsiCo achieved 100% water replenishment at ALL company-owned high-water-risk sites in 2025 (Replenished >= Withdrawal).",
+      "columns": [
+        "Site",
+        "Withdrawal (m3/yr)",
+        "Consumption (m3/yr)",
+        "Recycled (m3/yr)",
+        "Discharged (m3/yr)",
+        "Replenished (m3/yr)",
+        "Reuse % (formula)",
+        "Replenishment % (formula)",
+        "Data Status"
+      ],
+      "n_rows": 9
+    },
+    {
+      "sheet": "05 Projects",
+      "table": "projects",
+      "title": "5. Water Stewardship Projects",
+      "subtitle": "Seven of ten projects are real, named PepsiCo programmes (green); three are illustrative fill-ins for sites without public case studies (amber)",
+      "columns": [
+        "Project ID",
+        "Site / Scope",
+        "Country",
+        "Intervention",
+        "Start",
+        "Status Date / Status",
+        "Data Status",
+        "Source"
+      ],
+      "n_rows": 10
+    },
+    {
+      "sheet": "06 PWI Targets",
+      "table": "pwi_targets",
+      "title": "6. Positive Water Impact Target",
+      "subtitle": "Delivered figures are real where a project is Sourced; Targets are illustrative unless both are public",
+      "columns": [
+        "Project",
+        "Target",
+        "Delivered",
+        "Unit",
+        "Data Status (Target / Delivered)",
+        "Source"
+      ],
+      "n_rows": 8
+    },
+    {
+      "sheet": "07 Intervention Metadata",
+      "table": "intervention_metadata",
+      "title": "7. Intervention Metadata",
+      "subtitle": "",
+      "columns": [
+        "Project",
+        "Category",
+        "Type",
+        "Technology Used",
+        "Beneficiaries",
+        "Evidence Documents",
+        "Confidence Score (formula)",
+        "Data Status"
+      ],
+      "n_rows": 10
+    },
+    {
+      "sheet": "08 Project Performance",
+      "table": "project_performance",
+      "title": "8. Project Performance",
+      "subtitle": "",
+      "columns": [
+        "Project",
+        "Budget (USD)",
+        "Actual Cost (USD)",
+        "Planned Progress %",
+        "Actual Progress %",
+        "Delay (days, formula)",
+        "Completion % (formula)",
+        "Data Status"
+      ],
+      "n_rows": 10
+    },
+    {
+      "sheet": "09 Water Quality",
+      "table": "water_quality",
+      "title": "9. Water Quality Measurements",
+      "subtitle": "Fully illustrative — PepsiCo does not publish per-site effluent lab results. Values are realistic examples within typical local discharge-permit ranges.",
+      "columns": [
+        "Site",
+        "BOD (mg/L)",
+        "COD (mg/L)",
+        "pH",
+        "TDS (mg/L)",
+        "Compliance",
+        "Data Status"
+      ],
+      "n_rows": 8
+    },
+    {
+      "sheet": "10 Water Accessibility",
+      "table": "water_accessibility",
+      "title": "10. Water Accessibility",
+      "subtitle": "Global programme totals are real (PepsiCo Foundation); per-site breakdown is illustrative",
+      "columns": [
+        "Scope",
+        "People Benefitted",
+        "Drinking Water Connections",
+        "Water Availability (hrs/day)",
+        "Schools Served",
+        "Data Status",
+        "Source"
+      ],
+      "n_rows": 4
+    },
+    {
+      "sheet": "11 Compliance",
+      "table": "compliance",
+      "title": "11. Compliance",
+      "subtitle": "",
+      "columns": [
+        "Site / Scope",
+        "Permit",
+        "Expiry",
+        "ZDHC Tier",
+        "ISO / Standard Certifications",
+        "AWS Standard Status",
+        "Violations",
+        "Data Status"
+      ],
+      "n_rows": 2
+    },
+    {
+      "sheet": "12 Supporting Docs",
+      "table": "supporting_docs",
+      "title": "12. Supporting Documents",
+      "subtitle": "Real, publicly available PepsiCo reports & articles underpinning this portfolio",
+      "columns": [
+        "Document",
+        "Type",
+        "Relevance",
+        "Link / Reference",
+        "Data Status"
+      ],
+      "n_rows": 10
+    },
+    {
+      "sheet": "13 Financial Info",
+      "table": "financial_info",
+      "title": "13. Financial Information",
+      "subtitle": "Per-project $ figures are not publicly disclosed by PepsiCo for the seven real (Sourced) programmes; illustrative figures given for P08-P10",
+      "columns": [
+        "Project",
+        "Budget (USD)",
+        "Actual (USD)",
+        "ROI (formula)",
+        "Data Status"
+      ],
+      "n_rows": 10
+    },
+    {
+      "sheet": "14 Confidence Score",
+      "table": "confidence_score",
+      "title": "14. Confidence Score",
+      "subtitle": "Methodology for scoring data reliability across the portfolio",
+      "columns": [
+        "Data Source Type",
+        "Confidence",
+        "Explanation"
+      ],
+      "n_rows": 7
+    },
+    {
+      "sheet": "15 Recommendations",
+      "table": "recommendations",
+      "title": "15. Recommendation History",
+      "subtitle": "Illustrative example of how a RAG assistant would track recommendations over time",
+      "columns": [
+        "Recommendation",
+        "Site / Scope",
+        "Date Raised",
+        "Status",
+        "Data Status"
+      ],
+      "n_rows": 6
+    },
+    {
+      "sheet": "16 Historical Trend",
+      "table": "historical_trend",
+      "title": "16. Historical Trend (5-Year)",
+      "subtitle": "Company-wide figures; real where sourced, otherwise marked not publicly disclosed",
+      "columns": [
+        "Year",
+        "Total Withdrawal (M m3)",
+        "Replenishment % (high-risk, co-owned)",
+        "Water-Use Efficiency Improvement (vs 2015)",
+        "High-Risk Sites AWS-Certified",
+        "Active Replenishment Projects",
+        "Data Status"
+      ],
+      "n_rows": 5
+    },
+    {
+      "sheet": "17 Site Importance",
+      "table": "site_importance",
+      "title": "17. Site Importance",
+      "subtitle": "Illustrative — PepsiCo does not publicly disclose per-site revenue contribution",
+      "columns": [
+        "Site",
+        "Est. Revenue Contribution (USD, illustrative)",
+        "Strategic Importance",
+        "Critical Supplier (Y/N)",
+        "Weight (formula, normalised)",
+        "Data Status"
+      ],
+      "n_rows": 8
+    },
+    {
+      "sheet": "18 PWI 3x3 Matrix",
+      "table": "pwi_3x3_matrix",
+      "title": "18. PWI 3x3 Matrix — Positive Water Impact Scoring",
+      "subtitle": "Worked example applying the PWI methodology; Delivered figures are real where marked Sourced (blue = editable input)",
+      "columns": [
+        "Cell",
+        "Pillar",
+        "Dimension",
+        "Target",
+        "Delivered",
+        "Data Status",
+        "Cell Score (formula)"
+      ],
+      "n_rows": 9
+    },
+    {
+      "sheet": "19 Executive Dashboard",
+      "table": "executive_dashboard",
+      "title": "Executive Dashboard",
+      "subtitle": "PepsiCo Water Stewardship Portfolio — FY2025 — blended real (green) and illustrative-model (amber) metrics",
+      "columns": [
+        "Metric",
+        "Value (formula where possible)",
+        "Data Status",
+        "Source / Note"
+      ],
+      "n_rows": 14
+    }
+  ]
+}
