@@ -94,8 +94,10 @@ def wmean(scores, weights):
 
 
 def reweight(profile, ind_weights=None, group_weights=None):
-    ind_weights = ind_weights or {i: 1 for i in ALL_IND}
-    group_weights = group_weights or {"qan": 1, "qal": 1, "rrr": 1}
+    # Partial dicts are overrides: a missing indicator keeps its default weight 1,
+    # it is NOT excluded (weight 0 must be explicit).
+    ind_weights = {**{i: 1 for i in ALL_IND}, **(ind_weights or {})}
+    group_weights = {**{"qan": 1, "qal": 1, "rrr": 1}, **(group_weights or {})}
     scores = {i: profile[i]["score"] for i in ALL_IND}
     groups = {g: wmean({m: scores[m] for m in members}, ind_weights)
               for g, members in GROUPS.items()}

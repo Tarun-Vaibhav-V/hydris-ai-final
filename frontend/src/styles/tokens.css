@@ -1,0 +1,106 @@
+/* Hydris design tokens — per Water Stewardship Module spec, dark command-center theme */
+:root {
+  /* surfaces */
+  --bg: #0b1220;
+  --panel: rgba(16, 24, 39, 0.78);
+  --panel-solid: #111827;
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  /* ink */
+  --text: #e8edf5;
+  --muted: #93a1b5;
+  --faint: #5c6a7e;
+
+  /* brand */
+  --brand: #1b4f72;
+  --accent: #2e86c1;
+
+  /* WRI risk ramp (ordinal; always paired with text labels — #BD0026 is <3:1 on dark) */
+  --risk-0: #2171b5;
+  --risk-1: #6baed6;
+  --risk-2: #fed976;
+  --risk-3: #fd8d3c;
+  --risk-4: #bd0026;
+  --risk-none: #3a4356;
+
+  /* confidence chips (outline colors; text label always present) */
+  --chip-computed: #58a6ff;
+  --chip-proxy: #d29922;
+  --chip-regional: #bc8cff;
+  --chip-nodata: #6e7681;
+
+  /* geometry — 8px grid */
+  --r-card: 12px;
+  --r-btn: 8px;
+  --r-pill: 16px;
+
+  --font-ui: "Inter", system-ui, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  overflow: hidden;
+}
+
+.glass {
+  background: var(--panel);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+}
+
+.num { font-family: var(--font-num); }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: var(--r-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+button {
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  border-radius: var(--r-btn);
+  padding: 8px 14px;
+  font-size: 13px;
+  transition: background 0.15s, border-color 0.15s;
+}
+button:hover { background: rgba(255, 255, 255, 0.1); border-color: var(--border-strong); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:hover { background: #3d97d3; }
+
+input[type="text"] {
+  font-family: var(--font-ui);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: var(--r-btn);
+  color: var(--text);
+  padding: 9px 12px;
+  font-size: 13px;
+  width: 100%;
+  outline: none;
+}
+input[type="text"]:focus { border-color: var(--accent); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
