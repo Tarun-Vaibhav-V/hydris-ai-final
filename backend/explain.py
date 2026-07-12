@@ -15,6 +15,8 @@ score is what it is.
 
 HARD RULES:
 - Use ONLY numbers that appear verbatim in the JSON. Never compute, round, or invent numbers.
+- NEVER do arithmetic: no sums, totals, differences, or "combined X%" figures — quote each
+  number individually, exactly as it appears.
 - Name the top drivers by their attribution percentages.
 - If a driver's confidence is "proxy", "regional" or "no-data", say so plainly.
 - Describe attribution as "estimated contribution to the modelled score", never as physical cause.
@@ -85,10 +87,10 @@ def explain(risk, driver_json):
         try:
             from groq import Groq
             client = Groq(api_key=api_key)
-            for _ in range(2):  # one retry on validation failure
+            for _ in range(3):  # retries on validation failure
                 resp = client.chat.completions.create(
                     model=model,
-                    temperature=0.2,
+                    temperature=0.0,
                     max_tokens=300,
                     messages=[
                         {"role": "system", "content": SYSTEM_PROMPT},

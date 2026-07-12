@@ -1,1 +1,21 @@
-./backend/.env
+# NOTE: .env files and the GEE service-account JSON are DELIBERATELY COMMITTED
+# for hackathon portability (see README §9). Keep the repo PRIVATE; rotate keys
+# and purge history before ever going public.
+
+# dependencies / builds
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# local scratch
+*.log

@@ -28,6 +28,44 @@ SITES = [
 ]
 
 
+def normalize_geometry(geom):
+    """GEE's simplify() can degrade basin Polygons into GeometryCollections of
+    LineStrings, which map fill layers silently ignore. Rebuild Polygon /
+    MultiPolygon from whatever parts survived (closing open rings)."""
+    t = geom.get("type")
+    if t in ("Polygon", "MultiPolygon"):
+        return geom
+
+    def ring_of(line):
+        c = list(line)
+        if len(c) < 4:
+            return None
+        if c[0] != c[-1]:
+            c.append(c[0])
+        return c if len(c) >= 4 else None
+
+    if t == "LineString":
+        r = ring_of(geom["coordinates"])
+        return {"type": "Polygon", "coordinates": [r]} if r else geom
+    if t == "GeometryCollection":
+        parts = []
+        for g in geom.get("geometries", []):
+            gt = g.get("type")
+            if gt == "Polygon":
+                parts.append(g["coordinates"])
+            elif gt == "MultiPolygon":
+                parts.extend(g["coordinates"])
+            elif gt == "LineString":
+                r = ring_of(g["coordinates"])
+                if r:
+                    parts.append([r])
+        if len(parts) == 1:
+            return {"type": "Polygon", "coordinates": parts[0]}
+        if parts:
+            return {"type": "MultiPolygon", "coordinates": parts}
+    return geom
+
+
 def seed_basins():
     gj = json.load(open(DATA / "pilot_basins.geojson"))
     for feat in gj["features"]:
@@ -35,7 +73,7 @@ def seed_basins():
         pfaf = props.get("pfaf_id")
         if pfaf is None:
             continue
-        supa.upsert_basin(pfaf, feat["geometry"], props)
+        supa.upsert_basin(pfaf, normalize_geometry(feat["geometry"]), props)
         sid = props.get("site_id")
         if sid:
             supa.upsert_site({"id": sid, "name": props.get("name"),

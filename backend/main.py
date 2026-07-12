@@ -169,3 +169,129 @@ def chat(body: ChatBody):
         return res
     except Exception as e:
         raise HTTPException(500, str(e))
+# ---------- factory input: add a site end-to-end ----------
+
+class SiteBody(BaseModel):
+    name: str
+    id: str | None = None
+    lat: float
+    lng: float
+
+
+@app.post("/sites")
+def add_site(body: SiteBody):
+    """Factory input (name, id, lat/lng) -> basin resolve -> profile+PWI+futures
+    cached -> basin polygon stored -> site persisted. The pin is fully live on return.
+    Driver explainability computes lazily on first 'Why <risk>?' click (minutes)."""
+    import time as _t
+
+    import ee
+
+    from seed import normalize_geometry
+
+    if not _gee_ok:
+        raise HTTPException(503, "GEE unavailable - cannot assess new sites right now")
+    prof = engine.get_site_profile(body.lat, body.lng)
+    if prof is None:
+        raise HTTPException(404, "no Aqueduct basin at this location (ocean?)")
+    pfaf = prof["_meta"]["pfaf_id"]
+    site_id = body.id or f"U{int(_t.time()) % 100000}"
+
+    pwi = engine.derive_pwi_scores(prof)
+    fut = {f"bau{y}": engine.get_future(pfaf, y, "bau") for y in (30, 50)}
+    supa.upsert_risk_cache(pfaf, profile=prof, future=fut, pwi=pwi)
+
+    geom = (engine.AQ().filterBounds(ee.Geometry.Point([body.lng, body.lat]))
+            .first().geometry().simplify(maxError=1000).getInfo())
+    props = {f"{c}_score": prof[c]["score"] for c in engine.ALL_IND}
+    props.update({"pfaf_id": pfaf, "w_awr_def_tot_score": prof["overall_gee"],
+                  "w_awr_def_tot_cat": prof.get("overall_cat"),
+                  "site_id": site_id, "name": body.name, "lat": body.lat, "lng": body.lng})
+    supa.upsert_basin(pfaf, normalize_geometry(geom), props)
+
+    site = {"id": site_id, "name": body.name, "lat": body.lat, "lng": body.lng, "pfaf_id": pfaf}
+    supa.upsert_site(site)
+    return {"site": site, "overall": prof["overall_gee"],
+            "level": engine.classify_risk_level(prof["overall_gee"]), "pwi": pwi["dims"]}
+
+
+# ---------- local news signals ----------
+
+RISK_TO_NEWS = {"bws": "scarcity", "drr": "drought", "gtd": "groundwater",
+                "rfr": "flood", "cfr": "flood", "ucw": "quality"}
+
+
+@app.get("/news")
+def news(lat: float, lng: float, pfaf_id: int | None = None):
+    """Local clippings for the site's HIGHEST-scoring risk, sentiment+gov-action
+    tagged. Place = reverse-geocoded locality (falls back to basin province)."""
+    from news import local_news
+
+    top_risk, place = "scarcity", None
+    cached = supa.get_risk_cache(pfaf_id) if pfaf_id else None
+    if cached and cached.get("profile"):
+        p = cached["profile"]
+        scores = {c: (p.get(c) or {}).get("score") for c in RISK_TO_NEWS}
+        scores = {c: s for c, s in scores.items() if s is not None}
+        if scores:
+            top_risk = RISK_TO_NEWS[max(scores, key=lambda c: scores[c])]
+        meta = p.get("_meta") or {}
+        place = meta.get("province") or meta.get("country")
+    try:
+        from geopy.geocoders import Nominatim
+        loc = Nominatim(user_agent="hydris-news").reverse((lat, lng), zoom=10, language="en")
+        addr = (loc.raw or {}).get("address", {}) if loc else {}
+        place = addr.get("city") or addr.get("county") or addr.get("state") or place
+    except Exception:
+        pass
+    if not place:
+        raise HTTPException(400, "could not resolve a locality for news search")
+    return local_news(place, top_risk)
+
+
+# ---------- finer sub-basins around a site ----------
+
+_subs_cache: dict = {}
+
+
+@app.get("/subbasins")
+def subbasins(lat: float, lng: float, level: int = 9, radius_km: float = 75):
+    """HydroSHEDS level-N sub-basins around the site, each colored by the overall
+    score of the Aqueduct basin containing its centroid. Finer POLYGONS, honest
+    SCORES: risk is defined at Aqueduct's basin resolution, so neighbouring
+    sub-basins inside one Aqueduct basin legitimately share a score."""
+    import ee
+
+    if not _gee_ok:
+        raise HTTPException(503, "GEE unavailable")
+    key = (round(lat, 2), round(lng, 2), level, int(radius_km))
+    if key in _subs_cache:
+        return _subs_cache[key]
+
+    buf = ee.Geometry.Point([lng, lat]).buffer(radius_km * 1000)
+    try:
+        subs = ee.FeatureCollection(f"WWF/HydroSHEDS/v1/Basins/hybas_{level}").filterBounds(buf)
+        aq = engine.AQ().filterBounds(buf)
+        withc = subs.map(lambda f: f.set({"c": f.geometry().centroid(100)}))
+        joined = ee.Join.saveFirst("aq").apply(
+            withc, aq, ee.Filter.intersects(leftField="c", rightField=".geo", maxError=100))
+
+        def shape(f):
+            f = ee.Feature(f)
+            aqf = ee.Feature(f.get("aq"))
+            return ee.Feature(f.geometry().simplify(300), {
+                "hybas_id": f.get("HYBAS_ID"),
+                "overall": aqf.get("w_awr_def_tot_score"),
+                "pfaf_id": aqf.get("pfaf_id"),
+            })
+
+        fc = joined.map(shape).getInfo()
+    except Exception as e:
+        raise HTTPException(502, f"sub-basin fetch failed: {str(e)[:200]}")
+
+    for f in fc.get("features", []):
+        v = f["properties"].get("overall")
+        if v in (-9999, -9999.0):
+            f["properties"]["overall"] = None
+    _subs_cache[key] = fc
+    return fc
