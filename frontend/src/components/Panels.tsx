@@ -4,10 +4,11 @@ import { geocode, getFuture, reweight } from "../lib/data";
 import type { Site } from "../lib/data";
 
 /* ---------- Top nav (56px, full-width header with embedded search) ---------- */
-export function TopNav({ view, onView, onGo }: {
+export function TopNav({ view, onView, onGo, onSignOut }: {
   view: "map" | "portfolio" | "pwi" | "copilot" | "evidence";
   onView: (v: "map" | "portfolio" | "pwi" | "copilot" | "evidence") => void;
   onGo?: (p: { lat: number; lng: number; label: string }) => void;
+  onSignOut?: () => void;
 }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,6 +49,12 @@ export function TopNav({ view, onView, onGo }: {
       <span style={{ fontSize: 10, color: "var(--faint)", flexShrink: 0 }}>
         Data: WRI Aqueduct 4.0 · CC-BY 4.0
       </span>
+      {onSignOut && (
+        <button onClick={onSignOut} title="Sign out and return to the landing page"
+          style={{ fontSize: 11, padding: "4px 12px", flexShrink: 0 }}>
+          Sign out
+        </button>
+      )}
     </div>
   );
 }

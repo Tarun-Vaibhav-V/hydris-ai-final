@@ -9,7 +9,7 @@ import PwiView from "./components/PwiView";
 import CopilotView from "./components/CopilotView";
 import EvidenceView from "./components/EvidenceView";
 import { TopNav, LayerSelector, Legend, BasemapToggle, FuturePanel, WeightsPanel } from "./components/Panels";
-import { loadBasins, loadSites, loadFutures, getRiskCache, fetchSubbasins } from "./lib/data";
+import { loadBasins, loadSites, loadFutures, getRiskCache, fetchSubbasins, supa } from "./lib/data";
 import type { BasinFeature, Site } from "./lib/data";
 import { LAYERS } from "./lib/risk";
 import LandingView from "./components/LandingView";
@@ -155,7 +155,14 @@ export default function App() {
 
       {/* ── Header bar (fixed, full-width) ── */}
       <TopNav view={view} onView={setView}
-        onGo={(p) => setFlyTo({ lat: p.lat, lng: p.lng })} />
+        onGo={(p) => setFlyTo({ lat: p.lat, lng: p.lng })}
+        onSignOut={() => {
+          supa?.auth.signOut().catch(() => { /* guest session — nothing to revoke */ });
+          sessionStorage.removeItem("hydris_entered");
+          setSelected(null);
+          setView("map");
+          setAppState("landing");
+        }} />
 
       {/* ── Map-view overlays ── */}
       {view === "map" && <>
