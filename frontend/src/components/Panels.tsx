@@ -3,11 +3,25 @@ import { LAYERS, RISK_COLORS, NO_DATA_COLOR, classify } from "../lib/risk";
 import { geocode, getFuture, reweight } from "../lib/data";
 import type { Site } from "../lib/data";
 
-/* ---------- Top nav (56px) ---------- */
-export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi" | "copilot"; onView: (v: "map" | "portfolio" | "pwi" | "copilot") => void }) {
+/* ---------- Top nav (56px, full-width header with embedded search) ---------- */
+export function TopNav({ view, onView, onGo }: {
+  view: "map" | "portfolio" | "pwi" | "copilot";
+  onView: (v: "map" | "portfolio" | "pwi" | "copilot") => void;
+  onGo?: (p: { lat: number; lng: number; label: string }) => void;
+}) {
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    if (!q.trim() || !onGo) return;
+    setBusy(true);
+    const hit = await geocode(q);
+    setBusy(false);
+    if (hit) onGo(hit);
+  };
+
   return (
     <div className="topnav glass">
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
         <span style={{ fontSize: 18 }}>💧</span>
         <b>Hydris Basin</b>
         <span style={{ color: "var(--faint)", fontSize: 11 }}>Water Risk Command Center</span>
@@ -18,39 +32,26 @@ export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi" | "
         <button className={view === "pwi" ? "on" : ""} onClick={() => onView("pwi")}>PWI</button>
         <button className={view === "copilot" ? "on" : ""} onClick={() => onView("copilot")}>Copilot</button>
       </div>
-      <span style={{ fontSize: 10, color: "var(--faint)" }}>
-        Data: WRI Aqueduct 4.0 via Google Earth Engine · CC-BY 4.0
+      {view === "map" && onGo && (
+        <div className="header-search">
+          <input type="text" placeholder="Search location…" value={q}
+            onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} />
+          <button className="primary" onClick={go} disabled={busy}>
+            {busy ? "…" : "Go"}
+          </button>
+        </div>
+      )}
+      <span style={{ fontSize: 10, color: "var(--faint)", flexShrink: 0 }}>
+        Data: WRI Aqueduct 4.0 · CC-BY 4.0
       </span>
     </div>
   );
 }
 
-/* ---------- Search (geocoder, top-left 360px) ---------- */
-export function SearchBar({ onGo }: { onGo: (p: { lat: number; lng: number; label: string }) => void }) {
-  const [q, setQ] = useState("");
-  const [busy, setBusy] = useState(false);
-  const go = async () => {
-    if (!q.trim()) return;
-    setBusy(true);
-    const hit = await geocode(q);
-    setBusy(false);
-    if (hit) onGo(hit);
-  };
-  return (
-    <div className="glass search">
-      <input type="text" placeholder="Search location… (e.g. Bengaluru, India)" value={q}
-        onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} />
-      <button className="primary" onClick={go} disabled={busy} style={{ marginLeft: 6 }}>
-        {busy ? "…" : "Go"}
-      </button>
-    </div>
-  );
-}
-
-/* ---------- Layer selector (top-right, 7 radio layers) ---------- */
+/* ---------- Layer selector (left sidebar, radio layers) ---------- */
 export function LayerSelector({ layerId, onChange }: { layerId: string; onChange: (id: string) => void }) {
   return (
-    <div className="glass layers">
+    <div className="layers">
       <div style={{ fontSize: 10, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>
         Risk layer
       </div>
@@ -64,11 +65,11 @@ export function LayerSelector({ layerId, onChange }: { layerId: string; onChange
   );
 }
 
-/* ---------- Legend (bottom-left, 5-stop, labels always on) ---------- */
+/* ---------- Legend (left sidebar, 5-stop, labels always on) ---------- */
 export function Legend({ layerLabel }: { layerLabel: string }) {
   const stops = ["Low 0–1", "Low-Med 1–2", "Med-High 2–3", "High 3–4", "Ext. High 4–5"];
   return (
-    <div className="glass legend">
+    <div className="legend">
       <div style={{ fontSize: 10, color: "var(--muted)", marginBottom: 6 }}>{layerLabel} — score /5</div>
       {stops.map((s, i) => (
         <div key={s} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 10, padding: "1px 0" }}>
@@ -84,10 +85,10 @@ export function Legend({ layerLabel }: { layerLabel: string }) {
   );
 }
 
-/* ---------- Basemap toggle ---------- */
+/* ---------- Basemap toggle (left sidebar) ---------- */
 export function BasemapToggle({ value, onChange }: { value: string; onChange: (v: "dark" | "light" | "sat") => void }) {
   return (
-    <div className="glass basemap">
+    <div className="basemap">
       {(["dark", "light", "sat"] as const).map((b) => (
         <button key={b} onClick={() => onChange(b)}
           style={{ padding: "4px 10px", fontSize: 11, background: value === b ? "var(--accent)" : "transparent", border: "none", color: value === b ? "#fff" : "var(--muted)" }}>
@@ -111,9 +112,9 @@ export function FuturePanel({ site, baselineScarcity, onClose }: { site: Site; b
   }, [site.pfaf_id, year, scenario]);
 
   return (
-    <div className="glass future">
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-        <b style={{ fontSize: 13 }}>Future scenario — {site.name}</b>
+    <>
+      <div className="popup-header">
+        <b>Future scenario — {site.name}</b>
         <button onClick={onClose} style={{ padding: "2px 9px" }}>×</button>
       </div>
       <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
@@ -138,7 +139,7 @@ export function FuturePanel({ site, baselineScarcity, onClose }: { site: Site; b
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -163,9 +164,9 @@ export function WeightsPanel({ site, onClose, onResult }: {
   };
 
   return (
-    <div className="glass weights">
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-        <b style={{ fontSize: 13 }}>Custom weights — {site.name}</b>
+    <>
+      <div className="popup-header">
+        <b>Custom weights — {site.name}</b>
         <button onClick={onClose} style={{ padding: "2px 9px" }}>×</button>
       </div>
       {Object.keys(w).map((k) => (
@@ -189,6 +190,6 @@ export function WeightsPanel({ site, onClose, onResult }: {
           </>
         )}
       </div>
-    </div>
+    </>
   );
 }

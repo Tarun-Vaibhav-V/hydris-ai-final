@@ -23,7 +23,7 @@ export default function DriverPanel({ site, risk, onClose }: { site: Site; risk:
     : [];
 
   return (
-    <div className="glass driver-panel">
+    <div className="driver-panel">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <div style={{ fontWeight: 700, textTransform: "capitalize" }}>{risk} drivers — {site.name}</div>
         <button onClick={onClose} style={{ padding: "2px 9px" }} aria-label="close">×</button>

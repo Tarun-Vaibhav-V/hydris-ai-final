@@ -7,7 +7,7 @@ import NewsPanel from "./components/NewsPanel";
 import PortfolioView from "./components/PortfolioView";
 import PwiView from "./components/PwiView";
 import CopilotView from "./components/CopilotView";
-import { TopNav, SearchBar, LayerSelector, Legend, BasemapToggle, FuturePanel, WeightsPanel } from "./components/Panels";
+import { TopNav, LayerSelector, Legend, BasemapToggle, FuturePanel, WeightsPanel } from "./components/Panels";
 import { loadBasins, loadSites, loadFutures, getRiskCache, fetchSubbasins } from "./lib/data";
 import type { BasinFeature, Site } from "./lib/data";
 import { LAYERS } from "./lib/risk";
@@ -96,8 +96,22 @@ export default function App() {
 
   const selectedProps = selected && selected.pfaf_id != null ? basinByPfaf[String(selected.pfaf_id)] ?? {} : {};
 
+  // only one bottom popup at a time
+  const openBottomPopup = (which: "future" | "weights" | "news") => {
+    if (which === "future") {
+      setShowFuture(!showFuture); setShowWeights(false); setShowNews(false);
+    } else if (which === "weights") {
+      setShowWeights(!showWeights); setShowFuture(false); setShowNews(false);
+    } else {
+      setShowNews(!showNews); setShowFuture(false); setShowWeights(false);
+    }
+  };
+
+  const hasRightSidebar = view === "map" && !!selected;
+
   return (
     <div style={{ position: "relative", height: "100%", overflow: "hidden" }}>
+      {/* ── Full-bleed map ── */}
       <MapView
         basins={basinsForMap} sites={sites} siteOverall={siteOverall}
         layerProp={layer.prop} basemap={basemap} flyTo={flyTo}
@@ -106,80 +120,94 @@ export default function App() {
         onSelect={(s) => setSelected(s)}
       />
 
+      {/* ── Full-screen views (portfolio, pwi, copilot) ── */}
       {view === "portfolio" && (
         <PortfolioView
           sites={sites} basinByPfaf={basinByPfaf} futures={futures}
           onDrill={drillTo} onReload={reload}
         />
       )}
-
       {view === "pwi" && <PwiView selectedSite={selected ? { name: selected.name, lat: selected.lat, lng: selected.lng } : null} />}
-
       {view === "copilot" && <CopilotView />}
 
-      <TopNav view={view} onView={setView} />
+      {/* ── Header bar (fixed, full-width) ── */}
+      <TopNav view={view} onView={setView}
+        onGo={(p) => setFlyTo({ lat: p.lat, lng: p.lng })} />
 
+      {/* ── Map-view overlays ── */}
       {view === "map" && <>
-      <SearchBar onGo={(p) => setFlyTo({ lat: p.lat, lng: p.lng })} />
-      <LayerSelector layerId={layerId} onChange={setLayerId} />
-      <BasemapToggle value={basemap} onChange={setBasemap} />
-      <Legend layerLabel={layer.label} />
+        {/* Left sidebar: layer selector + legend + basemap */}
+        <div className="left-sidebar glass">
+          <LayerSelector layerId={layerId} onChange={setLayerId} />
+          <Legend layerLabel={layer.label} />
+          <BasemapToggle value={basemap} onChange={setBasemap} />
+        </div>
 
-      {selected && (
-        <div className="right-stack">
-          <RiskCard
-            site={selected} cache={cache} basinProps={selectedProps}
-            onExplain={(r) => setExplainRisk(r)} onClose={() => setSelected(null)}
-          />
-          <div style={{ display: "flex", gap: 6 }}>
-            <button onClick={() => setShowFuture(!showFuture)} style={{ flex: 1, fontSize: 11 }}>
-              {showFuture ? "Hide" : "Show"} 2030/2050
-            </button>
-            <button onClick={() => setShowWeights(!showWeights)} style={{ flex: 1, fontSize: 11 }}>
-              {showWeights ? "Hide" : "Custom"} weights
-            </button>
-            <button onClick={() => setShowNews(!showNews)} style={{ flex: 1, fontSize: 11 }}>
-              📰 Local news
-            </button>
-          </div>
-          {subsLoading && (
-            <div style={{ fontSize: 10, color: "var(--faint)", textAlign: "center" }}>
-              loading level-9 sub-basins…
+        {/* Right sidebar: selected plant info + driver explanations */}
+        {selected && (
+          <div className="right-sidebar glass">
+            <RiskCard
+              site={selected} cache={cache} basinProps={selectedProps}
+              onExplain={(r) => setExplainRisk(r)} onClose={() => setSelected(null)}
+            />
+            {/* Action buttons for bottom popups */}
+            <div className="right-actions">
+              <button onClick={() => openBottomPopup("future")} className={showFuture ? "primary" : ""}>
+                {showFuture ? "Hide" : "Show"} 2030/2050
+              </button>
+              <button onClick={() => openBottomPopup("weights")} className={showWeights ? "primary" : ""}>
+                {showWeights ? "Hide" : "Custom"} weights
+              </button>
+              <button onClick={() => openBottomPopup("news")} className={showNews ? "primary" : ""}>
+                📰 Local news
+              </button>
             </div>
-          )}
-          {showFuture && (
+            {subsLoading && (
+              <div className="subs-loading">loading level-9 sub-basins…</div>
+            )}
+            {/* Driver explanation panel — renders inline, scrolls with sidebar */}
+            {explainRisk && (
+              <div className="driver-inline">
+                <DriverPanel site={selected} risk={explainRisk} onClose={() => setExplainRisk(null)} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Bottom popups: FuturePanel, WeightsPanel, NewsPanel */}
+        {selected && showFuture && (
+          <div className={`bottom-popup glass${hasRightSidebar ? " with-right" : ""}`}>
             <FuturePanel site={selected}
               baselineScarcity={cache?.profile?.bws?.score ?? selectedProps.bws ?? null}
               onClose={() => setShowFuture(false)} />
-          )}
-          {showWeights && (
+          </div>
+        )}
+        {selected && showWeights && (
+          <div className={`bottom-popup glass${hasRightSidebar ? " with-right" : ""}`}>
             <WeightsPanel site={selected} onResult={setCustomOverall}
               onClose={() => { setShowWeights(false); setCustomOverall(null); }} />
-          )}
+          </div>
+        )}
+        {selected && showNews && (
+          <div className={`bottom-popup glass${hasRightSidebar ? " with-right" : ""}`}>
+            <NewsPanel site={selected} onClose={() => setShowNews(false)} />
+          </div>
+        )}
+
+        {/* factory input */}
+        <button className={`primary fab${hasRightSidebar ? " with-sidebar" : ""}`} title="Add factory site" onClick={() => setAddOpen(true)}>＋</button>
+        {addOpen && (
+          <AddSiteModal
+            pick={picked}
+            onPickMode={(on) => { setPickMode(on); if (!on) setPicked(null); }}
+            onDone={reload}
+            onClose={() => { setAddOpen(false); setPickMode(false); setPicked(null); }}
+          />
+        )}
+
+        <div className="attribution">
+          WRI Aqueduct 4.0 · Google Earth Engine · CHIRPS · GLDAS · GRACE · SMAP · HydroSHEDS · GHSL — free with attribution
         </div>
-      )}
-
-      {selected && explainRisk && (
-        <DriverPanel site={selected} risk={explainRisk} onClose={() => setExplainRisk(null)} />
-      )}
-      {selected && showNews && !explainRisk && (
-        <NewsPanel site={selected} onClose={() => setShowNews(false)} />
-      )}
-
-      {/* factory input */}
-      <button className="primary fab" title="Add factory site" onClick={() => setAddOpen(true)}>＋</button>
-      {addOpen && (
-        <AddSiteModal
-          pick={picked}
-          onPickMode={(on) => { setPickMode(on); if (!on) setPicked(null); }}
-          onDone={reload}
-          onClose={() => { setAddOpen(false); setPickMode(false); setPicked(null); }}
-        />
-      )}
-
-      <div className="attribution">
-        WRI Aqueduct 4.0 · Google Earth Engine · CHIRPS · GLDAS · GRACE · SMAP · HydroSHEDS · GHSL — free with attribution
-      </div>
       </>}
     </div>
   );

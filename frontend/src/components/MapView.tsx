@@ -192,5 +192,5 @@ export default function MapView({ basins, sites, siteOverall, layerProp, basemap
     if (map) map.getCanvas().style.cursor = pickMode ? "crosshair" : "";
   }, [pickMode]);
 
-  return <div ref={el} style={{ position: "absolute", inset: 0 }} />;
+  return <div ref={el} style={{ position: "absolute", top: 56, left: 0, right: 0, bottom: 0 }} />;
 }

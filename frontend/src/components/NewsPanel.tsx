@@ -18,9 +18,9 @@ export default function NewsPanel({ site, onClose }: { site: Site; onClose: () =
   }, [site.id]);
 
   return (
-    <div className="glass driver-panel">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-        <div style={{ fontWeight: 700 }}>📰 Local signals — {site.name}</div>
+    <div>
+      <div className="popup-header">
+        <b>📰 Local signals — {site.name}</b>
         <button onClick={onClose} style={{ padding: "2px 9px" }}>×</button>
       </div>
 
