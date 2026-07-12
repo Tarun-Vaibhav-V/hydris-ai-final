@@ -271,6 +271,22 @@ export async function pwiRecommend(results: any[]): Promise<any | null> {
   return null;
 }
 
+/** PWI Chat Advisor — converse with LLM about site/portfolio gaps, roadmap and scores. */
+export async function pwiChat(message: string, history: { role: string; content: string }[], results: any[]): Promise<string> {
+  try {
+    const r = await fetch(`${API_URL}/pwi/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, history, results }),
+    });
+    if (r.ok) {
+      const data = await r.json();
+      return data.answer;
+    }
+  } catch { /* API down */ }
+  return "Could not connect to the Hydris PWI Advisor. Please check if the FastAPI backend service is running.";
+}
+
+
 /** The 52-question instrument + 3×3 matrix definition (drives the assessment form). */
 export async function fetchPwiInstrument(): Promise<any | null> {
   try {

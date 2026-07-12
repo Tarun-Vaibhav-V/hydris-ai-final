@@ -62,7 +62,7 @@ export default function PwiView({ selectedSite }: { selectedSite?: { name: strin
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={openDemo} style={{ fontSize: 12 }}>View labeled demo</button>
-            <button className="primary" onClick={() => setMode("form")} style={{ fontSize: 12 }}>＋ New assessment</button>
+            <button className="primary" onClick={() => setMode("form")} style={{ fontSize: 12 }}>New assessment</button>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LAYERS, RISK_COLORS, NO_DATA_COLOR, classify } from "../lib/risk";
 import { geocode, getFuture, reweight } from "../lib/data";
 import type { Site } from "../lib/data";
@@ -11,18 +11,19 @@ export function TopNav({ view, onView, onGo }: {
 }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notFound, setNotFound] = useState(false);
   const go = async () => {
     if (!q.trim() || !onGo) return;
-    setBusy(true);
+    setBusy(true); setNotFound(false);
     const hit = await geocode(q);
     setBusy(false);
     if (hit) onGo(hit);
+    else { setNotFound(true); setTimeout(() => setNotFound(false), 2500); }
   };
 
   return (
     <div className="topnav glass">
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-        <span style={{ fontSize: 18 }}>💧</span>
         <b>Hydris Basin</b>
         <span style={{ color: "var(--faint)", fontSize: 11 }}>Water Risk Command Center</span>
       </div>
@@ -34,7 +35,9 @@ export function TopNav({ view, onView, onGo }: {
       </div>
       {view === "map" && onGo && (
         <div className="header-search">
-          <input type="text" placeholder="Search location…" value={q}
+          <input type="text" placeholder={notFound ? "Location not found — try again" : "Search location…"}
+            value={q} aria-label="Search location"
+            style={notFound ? { borderColor: "var(--risk-3)" } : undefined}
             onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} />
           <button className="primary" onClick={go} disabled={busy}>
             {busy ? "…" : "Go"}
@@ -153,12 +156,15 @@ export function WeightsPanel({ site, onClose, onResult }: {
 }) {
   const [w, setW] = useState<Record<string, number>>({ bws: 3, bwd: 3, drr: 3, rfr: 3, gtd: 3 }); // slider idx (1 = default)
   const [result, setResult] = useState<any | null | undefined>(null);
+  const seqRef = useRef(0); // drop out-of-order responses while sliders move
 
   const run = async (next: Record<string, number>) => {
+    const seq = ++seqRef.current;
     setResult(undefined);
     const ind: Record<string, number> = {};
     Object.entries(next).forEach(([k, idx]) => (ind[k] = W_STEPS[idx]));
     const res = await reweight(site.lat, site.lng, ind);
+    if (seq !== seqRef.current) return; // a newer slider position superseded this call
     setResult(res);
     onResult(res?.overall ?? null);
   };

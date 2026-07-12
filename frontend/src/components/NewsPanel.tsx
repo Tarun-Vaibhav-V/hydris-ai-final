@@ -20,7 +20,7 @@ export default function NewsPanel({ site, onClose }: { site: Site; onClose: () =
   return (
     <div>
       <div className="popup-header">
-        <b>📰 Local signals — {site.name}</b>
+        <b>Local signals — {site.name}</b>
         <button onClick={onClose} style={{ padding: "2px 9px" }}>×</button>
       </div>
 
@@ -44,7 +44,9 @@ export default function NewsPanel({ site, onClose }: { site: Site; onClose: () =
               <div style={{ fontSize: 11, color: "var(--faint)" }}>No recent local water-risk coverage found.</div>
             )}
             {data.items.map((it: any, i: number) => (
-              <a key={i} href={it.url} target="_blank" rel="noreferrer"
+              // only http(s) links — never let an upstream item smuggle a javascript: URL
+              <a key={i} href={/^https?:\/\//i.test(it.url ?? "") ? it.url : undefined}
+                target="_blank" rel="noreferrer noopener"
                 style={{ textDecoration: "none", color: "var(--text)", padding: 8, borderRadius: 8, border: "1px solid var(--border)", display: "block" }}>
                 <div style={{ fontSize: 12, lineHeight: 1.4 }}>{it.title}</div>
                 <div style={{ display: "flex", gap: 6, marginTop: 5, alignItems: "center", flexWrap: "wrap" }}>

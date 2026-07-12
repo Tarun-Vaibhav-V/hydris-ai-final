@@ -112,13 +112,17 @@ export default function PortfolioView({ sites, basinByPfaf, futures, onDrill, on
     else { setSortKey(k); setSortDir(k === "name" ? "asc" : "desc"); }
   };
 
+  // Excel/Sheets execute cells starting with = + - @ as formulas — neutralize
+  // user-supplied text so a site named "=HYPERLINK(...)" can't inject on export.
+  const csvSafe = (s: string) => (/^[=+\-@\t]/.test(s) ? `'${s}` : s);
+
   const exportCsv = () => {
     const header = ["Site", "ID", "Basin", "Lat", "Lng", "Overall", "Level",
       "WaterStress", "Flood", "Drought", "Groundwater", "Scarcity2050"];
     const lines = [header.join(",")];
     for (const r of view) {
       lines.push([
-        `"${r.site.name.replace(/"/g, '""')}"`, r.site.id, r.site.pfaf_id ?? "",
+        `"${csvSafe(r.site.name).replace(/"/g, '""')}"`, csvSafe(String(r.site.id)), r.site.pfaf_id ?? "",
         r.site.lat, r.site.lng, num(r.overall, 2), r.level ?? "no-data",
         num(r.bws), num(r.flood), num(r.drr), num(r.gtd), num(r.f2050),
       ].join(","));

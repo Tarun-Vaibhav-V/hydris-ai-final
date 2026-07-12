@@ -44,8 +44,10 @@ export default function MapView({ basins, sites, siteOverall, layerProp, basemap
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const pickRef = useRef(pickMode);
   const onPickRef = useRef(onPick);
+  const subsRef = useRef<any | null>(subbasins); // survives basemap style swaps
   pickRef.current = pickMode;
   onPickRef.current = onPick;
+  subsRef.current = subbasins;
 
   const fc = (): GeoJSON.FeatureCollection => ({
     type: "FeatureCollection",
@@ -86,8 +88,9 @@ export default function MapView({ basins, sites, siteOverall, layerProp, basemap
       filter: [">=", ["get", "__val"], 4] as any,
       paint: { "line-color": "rgba(255,255,255,0.65)", "line-width": 2 },
     });
-    // finer level-9 sub-basins around the selected site (drawn above the coarse basin)
-    map.addSource("subs", { type: "geojson", data: EMPTY_FC });
+    // finer level-9 sub-basins around the selected site (drawn above the coarse basin);
+    // seeded from the ref so a basemap switch doesn't wipe the overlay
+    map.addSource("subs", { type: "geojson", data: subsRef.current ?? EMPTY_FC });
     map.addLayer({
       id: "subs-fill",
       type: "fill",
@@ -130,12 +133,13 @@ export default function MapView({ basins, sites, siteOverall, layerProp, basemap
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // basemap switch: setStyle wipes layers -> re-add on idle
+  // basemap switch: setStyle wipes layers -> re-add once the new style is fully
+  // loaded ("idle" guarantees it; a styledata+timeout race can throw mid-load)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     map.setStyle(STYLES[basemap] as any);
-    map.once("styledata", () => setTimeout(() => addLayers(map), 50));
+    map.once("idle", () => addLayers(map));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [basemap]);
 
@@ -148,8 +152,10 @@ export default function MapView({ basins, sites, siteOverall, layerProp, basemap
       if (src) src.setData(fc() as any);
       else addLayers(map);
     };
+    // "idle" (not "load") — load fires only once ever, so it would drop updates
+    // that arrive while a basemap style swap is still in flight
     if (map.isStyleLoaded()) apply();
-    else map.once("load", apply);
+    else map.once("idle", apply);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [basins, layerProp]);
 

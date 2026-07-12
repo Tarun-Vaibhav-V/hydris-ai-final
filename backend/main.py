@@ -29,7 +29,10 @@ except Exception as e:
     _copilot_ok = False
 
 app = FastAPI(title="Hydris GEE compute", version="0.1")
-app.add_middleware(CORSMiddleware, allow_origins=["*"],
+# Default stays open for the hackathon demo; set ALLOWED_ORIGINS to a
+# comma-separated list (e.g. the Vercel URL) when deploying.
+_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=_origins,
                    allow_methods=["*"], allow_headers=["*"])
 
 _gee_ok = False
@@ -131,7 +134,8 @@ def search(q: str):
 
 @app.get("/drivers")
 def drivers(risk: str = Query(..., enum=["drought", "groundwater", "flood"]),
-            lat: float = 0, lng: float = 0, site_id: str | None = None):
+            lat: float = Query(...), lng: float = Query(...), site_id: str | None = None):
+    _check_coords(lat, lng)  # a missing lat/lng used to default to (0,0) — open ocean
     if site_id:
         cached = supa.get_driver_cache(site_id, risk)
         if cached:
@@ -274,7 +278,26 @@ def chat(body: ChatBody):
         res = copilot_instance.ask(body.message, history=history_dicts)
         return res
     except Exception as e:
-        raise HTTPException(500, str(e))
+        print(f"/chat failed: {e}")  # keep internals out of the client response
+        raise HTTPException(500, "Copilot request failed - see server logs")
+
+
+class PwiChatBody(BaseModel):
+    message: str
+    history: list[ChatMessage] | None = None
+    results: list[dict]
+
+
+@app.post("/pwi/chat")
+def pwi_chat(body: PwiChatBody):
+    import pwi_recommend as rec
+    history_dicts = []
+    if body.history:
+        history_dicts = [{"role": msg.role, "content": msg.content} for msg in body.history]
+    
+    ans = rec.pwi_chat(body.message, history_dicts, body.results)
+    return {"answer": ans}
+
 # ---------- factory input: add a site end-to-end ----------
 
 class SiteBody(BaseModel):
@@ -289,7 +312,15 @@ def add_site(body: SiteBody):
     """Factory input (name, id, lat/lng) -> basin resolve -> profile+PWI+futures
     cached -> basin polygon stored -> site persisted. The pin is fully live on return.
     Driver explainability computes lazily on first 'Why <risk>?' click (minutes)."""
+    import re
     import uuid
+
+    name = body.name.strip()
+    if not name or len(name) > 120:
+        raise HTTPException(422, "name required, max 120 characters")
+    if body.id is not None and not re.fullmatch(r"[A-Za-z0-9_.\-]{1,40}", body.id):
+        raise HTTPException(422, "id may only contain letters, digits, _ . - (max 40 chars)")
+    body.name = name
 
     import ee
 
@@ -404,5 +435,7 @@ def subbasins(lat: float, lng: float, level: int = 9, radius_km: float = 75):
         v = f["properties"].get("overall")
         if v in (-9999, -9999.0):
             f["properties"]["overall"] = None
+    if len(_subs_cache) >= 64:  # bound the per-process cache (each entry is a large FC)
+        _subs_cache.pop(next(iter(_subs_cache)))
     _subs_cache[key] = fc
     return fc

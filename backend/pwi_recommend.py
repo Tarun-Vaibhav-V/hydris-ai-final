@@ -97,11 +97,20 @@ HARD RULES:
 - Choose interventions ONLY from the provided candidate catalog (use the exact `name`).
 - Prioritise by the largest gaps and by fit to the basin conditions in the data (e.g. low renewable
   freshwater or high withdrawal% -> favour replenishment/efficiency; low sanitation% -> favour WASH).
-- Each recommendation object MUST use these exact keys: "site", "pillar" (P1/P2/P3), "dimension",
-  "intervention" (the exact catalog name), "rationale" (one sentence citing a basin number or the
-  gap), "duration" and "cost_band" (copy from the catalog), "priority" (High/Medium/Low),
-  "phase" (1/2/3 per 20/40/40), "est_pwi_gain_pct" (estimate, never larger than that cell's gap),
-  "confidence" (0-100).
+- Each recommendation object MUST use these exact keys:
+  - "site": Site name
+  - "pillar": "P1" or "P2" or "P3"
+  - "dimension": "Availability" or "Quality" or "Access"
+  - "intervention": the exact catalog name
+  - "problem": Clear description of the gap or stressor (e.g., "The Chennai plant has a critical 66.7% gap in wastewater treatment compliance.")
+  - "solution_brief": What this intervention actually does to fix the problem (e.g., "Upgrade the on-site wastewater treatment plant to raise pollutant removal above 90%.")
+  - "priority_rationale": A detailed, professional explanation of why this priority (High, Medium, Low) was selected. Be explicit about what High/Medium/Low means in terms of urgency, compliance risk, and impact (e.g., "High priority because uncompliant effluent represents an immediate regulatory and reputational threat to site operations.")
+  - "duration": copy from catalog
+  - "cost_band": copy from catalog
+  - "priority": "High" or "Medium" or "Low"
+  - "phase": 1 or 2 or 3
+  - "est_pwi_gain_pct": PWI gain estimate, never larger than that cell's gap
+  - "confidence": 0-100
 - Include a spread across phases where gaps exist (not only basin-level items).
 - Return STRICT JSON only: {"recommendations":[...],"roadmap":[{"phase":1,"focus":"...","items":["..."]}],
   "narrative":"<=3 sentences"}. No markdown, no preamble."""
@@ -144,6 +153,7 @@ def _clamp_gain(rec: dict, gap_lookup: dict) -> dict:
 def _fallback(briefs: list, gap_lookup: dict) -> dict:
     """Deterministic plan from the catalog + gaps (no LLM). Always grounded."""
     recs = []
+    pnames = {"P1": "Site", "P2": "Sub-Basin", "P3": "Basin"}
     for b in briefs:
         # largest-gap dimension in EACH pillar -> a balanced roadmap across phases
         for pil in ("P1", "P2", "P3"):
@@ -156,12 +166,15 @@ def _fallback(briefs: list, gap_lookup: dict) -> dict:
                 continue
             it = cands[0]
             phase = 1 if g["pillar"] == "P1" else 2 if g["pillar"] == "P2" else 3
+            pri = "High" if g["gap_pct"] >= 60 else "Medium"
             recs.append({
                 "site": b["site"], "pillar": g["pillar"], "dimension": g["dimension"],
                 "intervention": it["name"],
-                "rationale": f'{g["dimension"]} at {g["current_pct"]}% (gap {g["gap_pct"]}%); {it["suits_when"]}.',
+                "problem": f'{g["dimension"]} score is currently {g["current_pct"]}% with a remaining gap of {g["gap_pct"]}%.',
+                "solution_brief": f'Implement {it["name"]} to address {it["suits_when"]}.',
+                "priority_rationale": f'{pri} priority chosen because this cell has a major gap of {g["gap_pct"]}% at the {pnames.get(pil, pil)} level, requiring urgent mitigation.',
                 "duration": it["duration"], "cost_band": it["cost_band"],
-                "priority": "High" if g["gap_pct"] >= 60 else "Medium",
+                "priority": pri,
                 "phase": phase, "est_pwi_gain_pct": round(g["gap_pct"] * 0.2, 1), "confidence": 55,
             })
     roadmap = [
@@ -235,3 +248,51 @@ def recommend(site_results: list) -> dict:
         "source": "Groq LLM over computed PWI gaps + live basin context; catalog from WSM Step 2/3",
     })
     return out
+
+
+def pwi_chat(message: str, history: list[dict], results: list[dict]) -> str:
+    """Conversational assistant for the Positive Water Impact (PWI) plan, specifically tuned
+    for senior Apple/Nvidia-grade reviewers to drill into the gaps and recommendations."""
+    import os
+    api_key = os.environ.get("GROQ_API_KEY")
+    if not api_key:
+        return "The PWI Chat Assistant is offline because GROQ_API_KEY is not configured in the backend environment."
+    
+    try:
+        from groq import Groq
+        client = Groq(api_key=api_key)
+        
+        briefs = [_site_brief(r) for r in results]
+        catalog = _catalog_for_prompt()
+        
+        system_content = f"""You are the Hydris Positive Water Impact (PWI) Strategic Advisor, an expert in water stewardship.
+You are conversing with a senior reviewer (from Apple or Nvidia) who is evaluating this project.
+
+Here is the context of the computed PWI Site results and the recommended intervention plan:
+Computed Site Results: {json.dumps(briefs)}
+Candidate Interventions: {json.dumps(catalog)}
+
+Your role:
+- Answer the user's questions about their Positive Water Impact (PWI) score, 3x3 matrix, and the recommended intervention roadmap.
+- Provide professional, technically sound, and data-grounded insights.
+- Cite specific metrics from the results (e.g. current scores, gaps, World Bank context) and specific recommendations (WWTP upgrades, efficiency programs).
+- Keep answers structured, concise (maximum 3-4 sentences/paragraphs), and executive-consumable.
+- Maintain a premium, professional, helpful tone suitable for senior tech executives.
+- If the user asks about the certification process, explain the trust ladder (Self-Certified, Conditional, In Progress, etc.) and penalties (like XV-05).
+- Do not make up numbers. Use the computed results provided.
+"""
+        messages = [{"role": "system", "content": system_content}]
+        for h in history:
+            messages.append({"role": h["role"], "content": h["content"]})
+        messages.append({"role": "user", "content": message})
+        
+        resp = client.chat.completions.create(
+            model=os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile"),
+            temperature=0.7,
+            max_tokens=600,
+            messages=messages
+        )
+        return resp.choices[0].message.content.strip()
+    except Exception as e:
+        return f"Sorry, I encountered an error while processing your request: {str(e)}"
+

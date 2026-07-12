@@ -37,6 +37,9 @@ export default function App() {
   const [showNews, setShowNews] = useState(false);
   const [subbasins, setSubbasins] = useState<any | null>(null);
   const [subsLoading, setSubsLoading] = useState(false);
+  // first-run guidance (dismiss persists across sessions)
+  const [showHint, setShowHint] = useState(() => localStorage.getItem("hydris_hint_done") !== "1");
+  const dismissHint = () => { setShowHint(false); localStorage.setItem("hydris_hint_done", "1"); };
 
   useEffect(() => {
     loadBasins().then(setBasins);
@@ -60,6 +63,7 @@ export default function App() {
   useEffect(() => {
     setCache(null); setExplainRisk(null); setShowFuture(false); setShowWeights(false);
     setCustomOverall(null); setShowNews(false); setSubbasins(null);
+    if (selected && showHint) dismissHint(); // they've found their way — stop guiding
     if (selected) {
       getRiskCache(selected.pfaf_id).then(setCache);
       setSubsLoading(true);
@@ -159,7 +163,7 @@ export default function App() {
                 {showWeights ? "Hide" : "Custom"} weights
               </button>
               <button onClick={() => openBottomPopup("news")} className={showNews ? "primary" : ""}>
-                📰 Local news
+                Local news
               </button>
             </div>
             {subsLoading && (
@@ -195,7 +199,7 @@ export default function App() {
         )}
 
         {/* factory input */}
-        <button className={`primary fab${hasRightSidebar ? " with-sidebar" : ""}`} title="Add factory site" onClick={() => setAddOpen(true)}>＋</button>
+        <button className={`primary fab${hasRightSidebar ? " with-sidebar" : ""}`} title="Add factory site" onClick={() => setAddOpen(true)}>+</button>
         {addOpen && (
           <AddSiteModal
             pick={picked}
@@ -203,6 +207,13 @@ export default function App() {
             onDone={reload}
             onClose={() => { setAddOpen(false); setPickMode(false); setPicked(null); }}
           />
+        )}
+
+        {showHint && !selected && (
+          <div className="map-hint glass">
+            <span>Click a colored pin to inspect a factory's water risk — or press <b>+</b> to assess a new site</span>
+            <button onClick={dismissHint} aria-label="dismiss hint">Got it</button>
+          </div>
         )}
 
         <div className="attribution">

@@ -43,7 +43,7 @@ export default function PwiResult({ data, onBack }: { data: any; onBack?: () => 
     <div className="pwi-inner">
       <div className="pwi-head">
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          {onBack && <button onClick={onBack} style={{ fontSize: 12, padding: "5px 12px" }}>← All assessments</button>}
+          {onBack && <button onClick={onBack} style={{ fontSize: 12, padding: "5px 12px" }}>Back to assessments</button>}
           <div>
             <h1 style={{ fontSize: 20, fontWeight: 700 }}>Positive Water Impact</h1>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>
@@ -54,7 +54,7 @@ export default function PwiResult({ data, onBack }: { data: any; onBack?: () => 
         <span className="pill" style={assumed
           ? { border: "1px solid var(--chip-proxy)", color: "var(--chip-proxy)" }
           : { border: "1px solid #1a9850", color: "#5bd08a" }}>
-          {assumed ? "⚠ ASSUMED DEMO — synthetic inputs" : "● YOUR DATA — as entered"}
+          {assumed ? "ASSUMED DEMO - synthetic inputs" : "YOUR DATA - as entered"}
         </span>
       </div>
 
@@ -163,7 +163,7 @@ export default function PwiResult({ data, onBack }: { data: any; onBack?: () => 
         <div className="pwi-card">
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
             <span className="pwi-card-title" style={{ margin: 0 }}>Basin context · {data.basin_context.country}</span>
-            <span className="pill" style={{ border: "1px solid #1a9850", color: "#5bd08a", fontSize: 10 }}>● REAL — World Bank, live</span>
+            <span className="pill" style={{ border: "1px solid #1a9850", color: "#5bd08a", fontSize: 10 }}>REAL - World Bank, live</span>
           </div>
           <div className="pwi-wb">
             {data.basin_context.metrics.map((mm: any) => (
