@@ -4,7 +4,7 @@ import { geocode, getFuture, reweight } from "../lib/data";
 import type { Site } from "../lib/data";
 
 /* ---------- Top nav (56px) ---------- */
-export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi"; onView: (v: "map" | "portfolio" | "pwi") => void }) {
+export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi" | "copilot"; onView: (v: "map" | "portfolio" | "pwi" | "copilot") => void }) {
   return (
     <div className="topnav glass">
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -16,6 +16,7 @@ export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi"; on
         <button className={view === "map" ? "on" : ""} onClick={() => onView("map")}>Map</button>
         <button className={view === "portfolio" ? "on" : ""} onClick={() => onView("portfolio")}>Portfolio</button>
         <button className={view === "pwi" ? "on" : ""} onClick={() => onView("pwi")}>PWI</button>
+        <button className={view === "copilot" ? "on" : ""} onClick={() => onView("copilot")}>Copilot</button>
       </div>
       <span style={{ fontSize: 10, color: "var(--faint)" }}>
         Data: WRI Aqueduct 4.0 via Google Earth Engine · CC-BY 4.0

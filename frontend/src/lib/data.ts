@@ -301,3 +301,14 @@ export async function geocode(q: string): Promise<{ lat: number; lng: number; la
   } catch { /* offline */ }
   return null;
 }
+
+export async function sendChatMessage(message: string, history: Array<{ role: string; content: string }>): Promise<any> {
+  const r = await fetch(`${API_URL}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, history }),
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.detail ?? `HTTP ${r.status}`);
+  return await r.json();
+}
+
