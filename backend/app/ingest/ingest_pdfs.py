@@ -20,6 +20,9 @@ from app.core import vectorstore
 PDF_LABELS = {
     "AWS_Standard-3.0_2026-_English.pdf": "AWS Standard v3.0",
     "AWS-Std.-V3.0-Guidance_FINAL_May-2026.pdf": "AWS Standard v3.0 Guidance",
+    "COMPENDIUM-OF-BEST-PRACTICES-IN-WATER-MANAGEMENT-3.0_Water-Resources-Vertical_2_8_23": "Compendium of Best Practices in Water Management 3.0",
+    "Industrial_Water_Management_Strategies": "Industrial Water Management Strategies",
+    "Integrated_water_management": "Integrated Water Management"
 }
 
 # Workbook sheets that are narrative/context (best served by semantic search).

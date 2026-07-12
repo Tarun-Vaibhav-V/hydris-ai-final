@@ -14,6 +14,9 @@ XLSX_PATH = DATA_DIR / "portfolio.xlsx"
 PDF_PATHS = [
     DATA_DIR / "AWS_Standard-3.0_2026-_English.pdf",
     DATA_DIR / "AWS-Std.-V3.0-Guidance_FINAL_May-2026.pdf",
+    DATA_DIR / "COMPENDIUM-OF-BEST-PRACTICES-IN-WATER-MANAGEMENT-3.0_Water-Resources-Vertical_2_8_23.pdf",
+    DATA_DIR / "Industrial_Water_Management_Strategies.pdf",
+    DATA_DIR / "Integrated_water_management.pdf",
 ]
 
 DB_PATH = BUILD_DIR / "portfolio.db"
