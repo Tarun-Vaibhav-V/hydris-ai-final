@@ -19,6 +19,15 @@ import supa
 from drivers import ENGINES
 from explain import explain as groq_explain
 
+import sys
+try:
+    from app.core.copilot import Copilot
+    copilot_instance = Copilot()
+    _copilot_ok = True
+except Exception as e:
+    print(f"Copilot init failed: {e}")
+    _copilot_ok = False
+
 app = FastAPI(title="Hydris GEE compute", version="0.1")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
@@ -136,6 +145,30 @@ def explain(body: ExplainBody):
     return groq_explain(body.risk, body.drivers)
 
 
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatBody(BaseModel):
+    message: str
+    history: list[ChatMessage] | None = None
+
+
+@app.post("/chat")
+def chat(body: ChatBody):
+    if not _copilot_ok:
+        raise HTTPException(503, "Copilot unavailable")
+    
+    history_dicts = []
+    if body.history:
+        history_dicts = [{"role": msg.role, "content": msg.content} for msg in body.history]
+        
+    try:
+        res = copilot_instance.ask(body.message, history=history_dicts)
+        return res
+    except Exception as e:
+        raise HTTPException(500, str(e))
 # ---------- factory input: add a site end-to-end ----------
 
 class SiteBody(BaseModel):
