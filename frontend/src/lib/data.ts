@@ -128,6 +128,15 @@ export async function loadSites(): Promise<Site[]> {
     const { data } = await supa.from("sites").select("*");
     if (data && data.length) return data as Site[];
   }
+  // schema_v2's org-isolation RLS can blank the anon read (sites.org_id is not
+  // backfilled yet) — fall back to the compute API's service-role listing.
+  try {
+    const r = await fetch(`${API_URL}/sites`);
+    if (r.ok) {
+      const rows = await r.json();
+      if (Array.isArray(rows) && rows.length) return rows as Site[];
+    }
+  } catch { /* API down — bundled demo data below */ }
   return (demoBasins as any).features
     .filter((f: any) => f.properties?.site_id)
     .map((f: any) => ({

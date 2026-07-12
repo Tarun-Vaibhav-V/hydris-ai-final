@@ -18,7 +18,9 @@ import "./styles/app.css";
 import "./styles/auth.css";
 
 export default function App() {
-  const [appState, setAppState] = useState<"landing" | "login" | "app">("landing");
+  // survive refresh: once inside, stay inside for the browser session
+  const [appState, setAppState] = useState<"landing" | "login" | "app">(
+    () => (sessionStorage.getItem("hydris_entered") === "1" ? "app" : "landing"));
   const [basins, setBasins] = useState<BasinFeature[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
   const [futures, setFutures] = useState<Record<number, any>>({});
@@ -122,8 +124,8 @@ export default function App() {
   }
 
   if (appState === "login") {
-    return <LoginView onBack={() => setAppState("landing")} onLogin={(email) => {
-      console.log(`Logged in as: ${email}`);
+    return <LoginView onBack={() => setAppState("landing")} onLogin={() => {
+      sessionStorage.setItem("hydris_entered", "1");
       setAppState("app");
     }} />;
   }

@@ -66,7 +66,9 @@ export default function LandingView({ onLoginClick }: LandingViewProps) {
 
     if (!window.WE) {
       const script = document.createElement('script');
-      script.src = 'http://www.webglearth.com/v2/api.js';
+      // https, not http — a plain-http script is blocked as mixed content the
+      // moment this page is served over https (Vercel/any deploy)
+      script.src = 'https://www.webglearth.com/v2/api.js';
       script.async = true;
       script.onload = initEarth;
       document.head.appendChild(script);
@@ -83,7 +85,10 @@ export default function LandingView({ onLoginClick }: LandingViewProps) {
   }, []);
 
   const handleSignIn = () => {
-    if (!earthRef.current || zooming) return;
+    if (zooming) return;
+    // globe failed to load (offline / script blocked)? never lock the user out —
+    // skip the zoom flourish and go straight to login
+    if (!earthRef.current) { onLoginClick(); return; }
     setZooming(true);
 
     // Stop auto-rotation

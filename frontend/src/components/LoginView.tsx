@@ -85,7 +85,7 @@ export default function LoginView({ onLogin, onBack }: LoginViewProps) {
           <div className="input-group">
             <span className="icon">👤</span>
             <input
-              type="text"
+              type="email"
               placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -140,6 +140,10 @@ export default function LoginView({ onLogin, onBack }: LoginViewProps) {
               Create an Account
             </a>
           )}
+          <a href="#" style={{ display: 'block', marginTop: 10, color: 'var(--muted, #94a3b8)', fontSize: '0.85rem' }}
+            onClick={(e) => { e.preventDefault(); onLogin('guest'); }}>
+            Continue as guest — explore the demo portfolio
+          </a>
         </div>
       </div>
     </div>

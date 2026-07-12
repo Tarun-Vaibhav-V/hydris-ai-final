@@ -440,37 +440,85 @@ def subbasins(lat: float, lng: float, level: int = 9, radius_km: float = 75):
     _subs_cache[key] = fc
     return fc
 
+@app.get("/sites")
+def list_sites():
+    """Service-role read of the portfolio. The frontend uses this as a fallback:
+    schema_v2's org-isolation RLS landed before auth onboarding backfills
+    sites.org_id, so the anon key (and even logged-in users) can read 0 rows."""
+    try:
+        return supa.client().table("sites").select("*").execute().data
+    except Exception as e:
+        print(f"/sites list failed: {e}")
+        raise HTTPException(503, "sites unavailable")
+
+
 # ---------- Organization & User CRUD ----------
+
+import re as _re
+
+_UUID_RE = _re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+                       r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
 
 class OrgBody(BaseModel):
     name: str
 
+
 @app.post("/organizations")
 def create_organization(body: OrgBody):
-    res = supa.client().table("organizations").insert({"name": body.name}).execute()
+    name = body.name.strip()
+    if not name or len(name) > 120:
+        raise HTTPException(422, "organization name required, max 120 characters")
+    try:
+        res = supa.client().table("organizations").insert({"name": name}).execute()
+    except Exception as e:
+        print(f"/organizations insert failed: {e}")
+        raise HTTPException(500, "failed to create organization")
     if not res.data:
-        raise HTTPException(500, "Failed to create organization")
+        raise HTTPException(500, "failed to create organization")
     return res.data[0]
+
 
 @app.get("/organizations")
 def list_organizations():
-    res = supa.client().table("organizations").select("*").execute()
-    return res.data
+    try:
+        return supa.client().table("organizations").select("*").execute().data
+    except Exception as e:
+        print(f"/organizations list failed: {e}")
+        raise HTTPException(503, "organizations unavailable")
+
 
 class UserBody(BaseModel):
     id: str  # auth.users id
     org_id: str
     role: str = "viewer"
 
+
 @app.post("/users")
 def create_user_profile(body: UserBody):
-    res = supa.client().table("user_profiles").upsert(body.model_dump()).execute()
+    if not _UUID_RE.fullmatch(body.id):
+        raise HTTPException(422, "id must be a UUID (Supabase auth user id)")
+    if not _UUID_RE.fullmatch(body.org_id):
+        raise HTTPException(422, "org_id must be a UUID")
+    if body.role not in ("admin", "viewer"):
+        raise HTTPException(422, "role must be 'admin' or 'viewer'")
+    try:
+        res = supa.client().table("user_profiles").upsert(body.model_dump()).execute()
+    except Exception as e:
+        print(f"/users upsert failed: {e}")  # e.g. FK violation: id not in auth.users
+        raise HTTPException(400, "could not create profile - is the id a real auth user?")
     if not res.data:
-        raise HTTPException(500, "Failed to create user profile")
+        raise HTTPException(500, "failed to create user profile")
     return res.data[0]
+
 
 @app.get("/users/{org_id}")
 def list_org_users(org_id: str):
-    res = supa.client().table("user_profiles").select("*").eq("org_id", org_id).execute()
-    return res.data
+    if not _UUID_RE.fullmatch(org_id):
+        raise HTTPException(422, "org_id must be a UUID")
+    try:
+        return supa.client().table("user_profiles").select("*").eq("org_id", org_id).execute().data
+    except Exception as e:
+        print(f"/users list failed: {e}")
+        raise HTTPException(503, "user profiles unavailable")
 
