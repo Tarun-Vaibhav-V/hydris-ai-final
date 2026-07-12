@@ -59,12 +59,16 @@ def get_site_profile(lat, lng):
     if hit.size().getInfo() == 0:
         return None
     d = hit.first().toDictionary().getInfo()
+    # cat/label carry the same -9999 no-data marker as raw/score — clean ALL of
+    # them so the honesty layer never leaks a -9999 into the profile (a cached
+    # gtd.cat=-9999 was slipping through and would fail test_site_chennai live).
     prof = {i: {"raw": clean(d.get(f"{i}_raw")), "score": clean(d.get(f"{i}_score")),
-                "cat": d.get(f"{i}_cat"), "label": d.get(f"{i}_label")} for i in ALL_IND}
+                "cat": clean(d.get(f"{i}_cat")), "label": clean(d.get(f"{i}_label"))}
+            for i in ALL_IND}
     prof["_meta"] = {"pfaf_id": d.get("pfaf_id"), "country": d.get("name_0"),
                      "province": d.get("name_1")}
     prof["overall_gee"] = clean(d.get(OVERALL))
-    prof["overall_cat"] = d.get(OVERALL_CAT)
+    prof["overall_cat"] = clean(d.get(OVERALL_CAT))
     return prof
 
 

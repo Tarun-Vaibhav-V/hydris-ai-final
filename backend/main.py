@@ -26,6 +26,15 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"],
 _gee_ok = False
 
 
+def _check_coords(lat: float, lng: float):
+    """Reject out-of-range / non-finite coordinates before any GEE call."""
+    import math
+    if not (math.isfinite(lat) and math.isfinite(lng)):
+        raise HTTPException(422, "lat/lng must be finite numbers")
+    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise HTTPException(422, "lat must be in -90..90 and lng in -180..180")
+
+
 @app.on_event("startup")
 def startup():
     global _gee_ok
@@ -43,6 +52,7 @@ def health():
 
 @app.get("/site")
 def site(lat: float, lng: float, site_id: str | None = None):
+    _check_coords(lat, lng)
     if not _gee_ok:
         raise HTTPException(503, "GEE unavailable - use cached sites from Supabase")
     prof = engine.get_site_profile(lat, lng)
@@ -64,6 +74,7 @@ class ReweightBody(BaseModel):
 
 @app.post("/reweight")
 def reweight(body: ReweightBody):
+    _check_coords(body.lat, body.lng)
     if not _gee_ok:
         raise HTTPException(503, "GEE unavailable")
     prof = engine.get_site_profile(body.lat, body.lng)
@@ -126,6 +137,101 @@ def drivers(risk: str = Query(..., enum=["drought", "groundwater", "flood"]),
     return res
 
 
+# ---------- PS3: Positive Water Impact (PWI) Quantification Engine ----------
+
+@app.get("/pwi/instrument")
+def pwi_instrument():
+    """The 52-question self-assessment instrument + 3x3 matrix definition + method source."""
+    import pwi
+    return pwi.instrument()
+
+
+@app.get("/pwi/context")
+def pwi_context(lat: float | None = None, lng: float | None = None, country: str | None = None):
+    """LIVE real public water/WASH context (World Bank Open Data). Fetched on demand,
+    NOT ingested/stored. Resolve by ISO3 `country` or by lat/lng reverse-geocode."""
+    import pwi_context as ctx
+    if country:
+        return ctx.water_context(country.upper(), None)
+    if lat is not None and lng is not None:
+        _check_coords(lat, lng)
+        name, iso3 = ctx.resolve_country(lat, lng)
+        if not iso3:
+            raise HTTPException(404, "could not resolve a supported country for this location")
+        return ctx.water_context(iso3, name)
+    raise HTTPException(422, "provide country=ISO3 or lat&lng")
+
+
+@app.get("/pwi/demo")
+def pwi_demo(context: bool = True):
+    """Run the engine on the labeled ASSUMED Chennai example (no real factory data).
+    Every output is stamped data_grade=ASSUMED-DEMO. When context=true, also attaches
+    LIVE real World Bank water/WASH figures for the site's country (fetched, not stored)."""
+    import pwi
+    from pwi_demo import chennai_demo
+    site = chennai_demo()
+    out = pwi.site_pwi(site)
+    if context:
+        try:
+            import pwi_context as ctx
+            out["basin_context"] = ctx.water_context("IND", "India")
+        except Exception as e:
+            out["basin_context"] = {"error": str(e)[:120]}
+    return out
+
+
+class PwiSiteBody(BaseModel):
+    site: dict  # {id,name,...,self_assessment:{q:{score,evidence}}, operational:{...}}
+
+
+@app.post("/pwi/site")
+def pwi_site(body: PwiSiteBody):
+    """Compute the full PWI profile for one site from supplied inputs. Also attaches
+    LIVE real World Bank context for the site's country (fetched on demand, not stored)."""
+    import pwi
+    if not body.site.get("self_assessment"):
+        raise HTTPException(422, "self_assessment (52 question scores) required to compute PWI")
+    out = pwi.site_pwi(body.site)
+    lat, lng = body.site.get("lat"), body.site.get("lng")
+    if lat is not None and lng is not None:
+        try:
+            import pwi_context as ctx
+            name, iso3 = ctx.resolve_country(lat, lng)
+            if iso3:
+                out["basin_context"] = ctx.water_context(iso3, name)
+        except Exception:
+            pass
+    return out
+
+
+class PwiPortfolioBody(BaseModel):
+    sites: list[dict]
+
+
+@app.post("/pwi/portfolio")
+def pwi_portfolio(body: PwiPortfolioBody):
+    """Portfolio PWI rollup across multiple sites (equal-weighted mean of site %)."""
+    import pwi
+    if not body.sites:
+        raise HTTPException(422, "at least one site required")
+    return pwi.portfolio_pwi(body.sites)
+
+
+class PwiRecommendBody(BaseModel):
+    results: list[dict]  # list of computed site_pwi() outputs (1 = site plan, N = portfolio plan)
+
+
+@app.post("/pwi/recommend")
+def pwi_recommend(body: PwiRecommendBody):
+    """LLM intervention planner (brief steps 14–17): reads the computed PWI outcome
+    (gaps, matrix, live basin context) and returns prioritized interventions with
+    duration / benefit / cost / phase + a roadmap. Deterministic fallback if no LLM."""
+    import pwi_recommend as rec
+    if not body.results:
+        raise HTTPException(422, "at least one computed site result required")
+    return rec.recommend(body.results)
+
+
 class ExplainBody(BaseModel):
     risk: str
     drivers: dict  # the driver-engine JSON for this site+risk
@@ -150,19 +256,21 @@ def add_site(body: SiteBody):
     """Factory input (name, id, lat/lng) -> basin resolve -> profile+PWI+futures
     cached -> basin polygon stored -> site persisted. The pin is fully live on return.
     Driver explainability computes lazily on first 'Why <risk>?' click (minutes)."""
-    import time as _t
+    import uuid
 
     import ee
 
     from seed import normalize_geometry
 
+    _check_coords(body.lat, body.lng)
     if not _gee_ok:
         raise HTTPException(503, "GEE unavailable - cannot assess new sites right now")
     prof = engine.get_site_profile(body.lat, body.lng)
     if prof is None:
         raise HTTPException(404, "no Aqueduct basin at this location (ocean?)")
     pfaf = prof["_meta"]["pfaf_id"]
-    site_id = body.id or f"U{int(_t.time()) % 100000}"
+    # collision-safe id (the old time()%100000 could collide within a bulk upload)
+    site_id = body.id or f"U{uuid.uuid4().hex[:8]}"
 
     pwi = engine.derive_pwi_scores(prof)
     fut = {f"bau{y}": engine.get_future(pfaf, y, "bau") for y in (30, 50)}
@@ -193,6 +301,8 @@ def news(lat: float, lng: float, pfaf_id: int | None = None):
     """Local clippings for the site's HIGHEST-scoring risk, sentiment+gov-action
     tagged. Place = reverse-geocoded locality (falls back to basin province)."""
     from news import local_news
+
+    _check_coords(lat, lng)
 
     top_risk, place = "scarcity", None
     cached = supa.get_risk_cache(pfaf_id) if pfaf_id else None
@@ -229,6 +339,7 @@ def subbasins(lat: float, lng: float, level: int = 9, radius_km: float = 75):
     sub-basins inside one Aqueduct basin legitimately share a score."""
     import ee
 
+    _check_coords(lat, lng)
     if not _gee_ok:
         raise HTTPException(503, "GEE unavailable")
     key = (round(lat, 2), round(lng, 2), level, int(radius_km))

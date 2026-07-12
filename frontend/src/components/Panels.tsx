@@ -4,13 +4,18 @@ import { geocode, getFuture, reweight } from "../lib/data";
 import type { Site } from "../lib/data";
 
 /* ---------- Top nav (56px) ---------- */
-export function TopNav() {
+export function TopNav({ view, onView }: { view: "map" | "portfolio" | "pwi"; onView: (v: "map" | "portfolio" | "pwi") => void }) {
   return (
     <div className="topnav glass">
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <span style={{ fontSize: 18 }}>💧</span>
         <b>Hydris Basin</b>
         <span style={{ color: "var(--faint)", fontSize: 11 }}>Water Risk Command Center</span>
+      </div>
+      <div className="view-toggle">
+        <button className={view === "map" ? "on" : ""} onClick={() => onView("map")}>Map</button>
+        <button className={view === "portfolio" ? "on" : ""} onClick={() => onView("portfolio")}>Portfolio</button>
+        <button className={view === "pwi" ? "on" : ""} onClick={() => onView("pwi")}>PWI</button>
       </div>
       <span style={{ fontSize: 10, color: "var(--faint)" }}>
         Data: WRI Aqueduct 4.0 via Google Earth Engine · CC-BY 4.0

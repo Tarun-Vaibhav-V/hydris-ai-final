@@ -72,6 +72,110 @@
 }
 .site-pin:hover { border-color: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
 
+/* ---------- Portfolio dashboard (enterprise workflow surface) ---------- */
+.portfolio {
+  position: absolute; inset: 0; z-index: 15;
+  background: var(--bg); overflow-y: auto;
+}
+.pf-inner { max-width: 1180px; margin: 0 auto; padding: 84px 24px 40px; }
+.pf-head { margin-bottom: 18px; }
+
+.pf-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat-tile {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--r-card); padding: 14px 16px;
+}
+
+.pf-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.pf-toolbar input[type="text"] { width: auto; }
+.pf-chips { display: flex; gap: 6px; }
+
+.pf-import { padding: 12px 14px; margin-bottom: 14px; }
+.pf-progress { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+.pf-progress > div { height: 100%; background: var(--accent); transition: width 0.3s; }
+
+.pf-tablewrap {
+  border: 1px solid var(--border); border-radius: var(--r-card);
+  overflow-x: auto; background: var(--panel-solid);
+}
+.pf-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pf-table thead th {
+  position: sticky; top: 0; background: #0e1626; z-index: 1;
+  padding: 11px 12px; font-size: 11px; font-weight: 600;
+  color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--border-strong);
+}
+.pf-table thead th:hover { color: var(--text); }
+.pf-table tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.pf-table tbody tr { cursor: pointer; transition: background 0.12s; }
+.pf-table tbody tr:hover { background: rgba(255,255,255,0.04); }
+.pf-table tbody tr:last-child td { border-bottom: none; }
+
+/* ---------- PWI view (PS3) — clean, matrix-first ---------- */
+.pwi { position: absolute; inset: 0; z-index: 15; background: var(--bg); overflow-y: auto; }
+.pwi-inner { max-width: 1000px; margin: 0 auto; padding: 84px 24px 48px; }
+.pwi-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+
+.pwi-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+
+.pwi-card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--r-card); padding: 16px 18px; margin-bottom: 16px; }
+.pwi-card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+
+.pwi-matrix { display: grid; grid-template-columns: 150px repeat(3, 1fr) 90px; gap: 6px; align-items: center; }
+.pwi-mh { font-size: 11px; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.pwi-plabel { font-size: 12px; color: var(--text); }
+.pwi-cell { height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 15px; font-weight: 700; }
+
+.pwi-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pwi-two .pwi-card { margin-bottom: 0; }
+
+.pwi-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+.pwi-bar > div { height: 100%; background: var(--accent); }
+
+.pwi-wb { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+/* PWI assessment form + overview */
+.pwi-form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 14px; }
+.pwi-form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+.pwi-q { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 3px 0; }
+.pwi-q-title { font-size: 12px; color: var(--text); }
+.pwi-q-scores { display: flex; gap: 3px; }
+.pwi-q-scores button { padding: 3px 9px; font-size: 11px; }
+.pwi-q-scores button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pwi-q select, .pwi-form-grid select {
+  background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text);
+  border-radius: 6px; padding: 4px 6px; font-size: 11px;
+}
+.pwi-saved { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); cursor: pointer; }
+.pwi-saved:hover { background: rgba(255,255,255,0.03); }
+
+/* AI intervention planner */
+.pwi-roadmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pwi-phase { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+.pwi-rec { padding: 10px 0; border-top: 1px solid var(--border); }
+.pwi-rec-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); margin-top: 4px; }
+@media (max-width: 820px) { .pwi-roadmap { grid-template-columns: 1fr; } }
+
+@media (max-width: 820px) {
+  .pwi-tiles { grid-template-columns: 1fr; }
+  .pwi-two { grid-template-columns: 1fr; }
+  .pwi-wb { grid-template-columns: repeat(2, 1fr); }
+  .pwi-matrix { grid-template-columns: 110px repeat(3, 1fr) 70px; font-size: 12px; }
+  .pwi-form-grid { grid-template-columns: 1fr 1fr; }
+  .pwi-q { grid-template-columns: 1fr auto; }
+  .pwi-q select { grid-column: 2; }
+}
+
+/* view toggle in the top nav */
+.view-toggle { display: flex; gap: 2px; background: rgba(255,255,255,0.05); border-radius: var(--r-btn); padding: 3px; }
+.view-toggle button { border: none; background: transparent; color: var(--muted); padding: 5px 14px; font-size: 12px; font-weight: 600; }
+.view-toggle button.on { background: var(--accent); color: #fff; }
+
+@media (max-width: 900px) {
+  .pf-tiles { grid-template-columns: repeat(2, 1fr); }
+  .pf-inner { padding-top: 96px; }
+}
+
 /* narrow screens: stack panels, keep map full-bleed */
 @media (max-width: 1023px) {
   .topnav { min-width: 0; width: calc(100vw - 24px); }

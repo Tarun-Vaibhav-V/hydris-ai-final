@@ -4,8 +4,10 @@ import RiskCard from "./components/RiskCard";
 import DriverPanel from "./components/DriverPanel";
 import AddSiteModal from "./components/AddSiteModal";
 import NewsPanel from "./components/NewsPanel";
+import PortfolioView from "./components/PortfolioView";
+import PwiView from "./components/PwiView";
 import { TopNav, SearchBar, LayerSelector, Legend, BasemapToggle, FuturePanel, WeightsPanel } from "./components/Panels";
-import { loadBasins, loadSites, getRiskCache, fetchSubbasins } from "./lib/data";
+import { loadBasins, loadSites, loadFutures, getRiskCache, fetchSubbasins } from "./lib/data";
 import type { BasinFeature, Site } from "./lib/data";
 import { LAYERS } from "./lib/risk";
 import "./styles/tokens.css";
@@ -14,6 +16,8 @@ import "./styles/app.css";
 export default function App() {
   const [basins, setBasins] = useState<BasinFeature[]>([]);
   const [sites, setSites] = useState<Site[]>([]);
+  const [futures, setFutures] = useState<Record<number, any>>({});
+  const [view, setView] = useState<"map" | "portfolio" | "pwi">("map");
   const [layerId, setLayerId] = useState("overall");
   const [basemap, setBasemap] = useState<"dark" | "light" | "sat">("dark");
   const [selected, setSelected] = useState<Site | null>(null);
@@ -36,9 +40,21 @@ export default function App() {
   useEffect(() => {
     loadBasins().then(setBasins);
     loadSites().then(setSites);
+    loadFutures().then(setFutures);
   }, []);
 
-  const reload = () => { loadBasins().then(setBasins); loadSites().then(setSites); };
+  const reload = () => {
+    loadBasins().then(setBasins);
+    loadSites().then(setSites);
+    loadFutures().then(setFutures);
+  };
+
+  // portfolio row click -> open the site on the map
+  const drillTo = (s: Site) => {
+    setView("map");
+    setSelected(s);
+    setFlyTo({ lat: s.lat, lng: s.lng });
+  };
 
   useEffect(() => {
     setCache(null); setExplainRisk(null); setShowFuture(false); setShowWeights(false);
@@ -89,7 +105,18 @@ export default function App() {
         onSelect={(s) => setSelected(s)}
       />
 
-      <TopNav />
+      {view === "portfolio" && (
+        <PortfolioView
+          sites={sites} basinByPfaf={basinByPfaf} futures={futures}
+          onDrill={drillTo} onReload={reload}
+        />
+      )}
+
+      {view === "pwi" && <PwiView selectedSite={selected ? { name: selected.name, lat: selected.lat, lng: selected.lng } : null} />}
+
+      <TopNav view={view} onView={setView} />
+
+      {view === "map" && <>
       <SearchBar onGo={(p) => setFlyTo({ lat: p.lat, lng: p.lng })} />
       <LayerSelector layerId={layerId} onChange={setLayerId} />
       <BasemapToggle value={basemap} onChange={setBasemap} />
@@ -150,6 +177,7 @@ export default function App() {
       <div className="attribution">
         WRI Aqueduct 4.0 · Google Earth Engine · CHIRPS · GLDAS · GRACE · SMAP · HydroSHEDS · GHSL — free with attribution
       </div>
+      </>}
     </div>
   );
 }

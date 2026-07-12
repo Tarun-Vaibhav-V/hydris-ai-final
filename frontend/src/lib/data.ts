@@ -146,6 +146,16 @@ export async function getRiskCache(pfaf_id: number | null): Promise<any | null> 
   return data?.[0] ?? null;
 }
 
+/** All cached futures keyed by basin (pfaf_id -> {bau30, bau50, ...}). Used by the
+ * portfolio table's 2050 column. Empty map if Supabase is unreachable. */
+export async function loadFutures(): Promise<Record<number, any>> {
+  if (supa) {
+    const { data } = await supa.from("risk_cache").select("pfaf_id, future");
+    if (data) return Object.fromEntries(data.filter((r: any) => r.future).map((r: any) => [r.pfaf_id, r.future]));
+  }
+  return {};
+}
+
 export async function getDrivers(siteId: string, risk: string, lat: number, lng: number): Promise<any | null> {
   if (supa) {
     const { data } = await supa
@@ -236,6 +246,48 @@ export async function fetchSubbasins(lat: number, lng: number): Promise<any | nu
     if (r.ok) return await r.json();
   } catch { /* API down */ }
   return null;
+}
+
+/** PS3 PWI engine — the labeled ASSUMED-DEMO result (Chennai). Real sites need a
+ * 52-question self-assessment posted to /pwi/site. Null if the API is unreachable. */
+export async function fetchPwiDemo(): Promise<any | null> {
+  try {
+    const r = await fetch(`${API_URL}/pwi/demo`);
+    if (r.ok) return await r.json();
+  } catch { /* API down */ }
+  return null;
+}
+
+/** LLM intervention planner — reads computed PWI results (gaps + live basin context)
+ * and returns prioritized interventions with duration/benefit/cost/phase + roadmap. */
+export async function pwiRecommend(results: any[]): Promise<any | null> {
+  try {
+    const r = await fetch(`${API_URL}/pwi/recommend`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ results }),
+    });
+    if (r.ok) return await r.json();
+  } catch { /* API down */ }
+  return null;
+}
+
+/** The 52-question instrument + 3×3 matrix definition (drives the assessment form). */
+export async function fetchPwiInstrument(): Promise<any | null> {
+  try {
+    const r = await fetch(`${API_URL}/pwi/instrument`);
+    if (r.ok) return await r.json();
+  } catch { /* API down */ }
+  return null;
+}
+
+/** Compute a real (non-demo) PWI profile from supplied factory inputs + 52-Q self-assessment. */
+export async function computePwiSite(site: any): Promise<any> {
+  const r = await fetch(`${API_URL}/pwi/site`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ site }),
+  });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.detail ?? `HTTP ${r.status}`);
+  return await r.json();
 }
 
 export async function geocode(q: string): Promise<{ lat: number; lng: number; label: string } | null> {

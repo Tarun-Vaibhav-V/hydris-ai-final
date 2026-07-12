@@ -70,6 +70,66 @@ class TestEngineOffline:
         assert _wavg([(None, 1)]) is None
 
 
+class TestPWIEngine:
+    """PS3 PWI Quantification Engine — deterministic methodology checks (offline)."""
+
+    def _answers(self, score, evidence):
+        import pwi
+        return {str(q): {"score": score, "evidence": evidence} for q in pwi.QUESTION_CELL}
+
+    def test_all_max_is_self_certified(self):
+        import pwi
+        r = pwi.score_self_assessment(self._answers(3, "Yes"))
+        # every cell 100%, pillars 100, site 100, no XV, confidence 100
+        assert r["site_pwi"]["value"] == 100.0
+        for p in pwi.PILLARS:
+            assert r["pillars"][p]["value"] == 100.0
+        assert r["confidence"]["adjusted_pct"] == 100.0
+        assert r["certification"]["result"].startswith("SELF-CERTIFIED")
+
+    def test_all_zero_is_not_achieved(self):
+        import pwi
+        r = pwi.score_self_assessment(self._answers(0, "No"))
+        assert r["site_pwi"]["value"] == 0.0
+        assert r["confidence"]["adjusted_pct"] == 50.0  # evidence 'No' = 50, no XV fires at 0
+        assert "NOT ACHIEVED" in r["certification"]["result"]
+
+    def test_pillar_weighting_formula(self):
+        # Availability×0.4 + Quality×0.3 + Access×0.3 exactly
+        import pwi
+        a = self._answers(0, "No")
+        for q, (p, d) in pwi.QUESTION_CELL.items():
+            if p == "P1" and d == "Availability":
+                a[str(q)] = {"score": 3, "evidence": "Yes"}   # P1 Avail -> 100%
+        r = pwi.score_self_assessment(a)
+        assert r["pillars"]["P1"]["value"] == 40.0  # 100*0.4 + 0 + 0
+
+    def test_xv_penalty_lowers_confidence(self):
+        import pwi
+        a = self._answers(3, "Yes")            # raw confidence 100
+        a["25"] = {"score": 2, "evidence": "Yes"}
+        a["26"] = {"score": 0, "evidence": "No"}   # XV-06: NBS implemented but unverified
+        r = pwi.score_self_assessment(a)
+        fired = [x["id"] for x in r["confidence"]["rules"] if x["result"] == "FAIL"]
+        assert "XV-06" in fired
+        assert r["confidence"]["adjusted_pct"] < r["confidence"]["raw_pct"]
+
+    def test_portfolio_is_mean_of_sites(self):
+        import pwi
+        s1 = {"id": "A", "self_assessment": self._answers(3, "Yes")}   # 100
+        s2 = {"id": "B", "self_assessment": self._answers(0, "No")}    # 0
+        r = pwi.portfolio_pwi([s1, s2])
+        assert r["portfolio_pwi"]["value"] == 50.0
+        assert r["ranked_sites"][0]["id"] == "A"  # ranked desc
+
+    def test_demo_is_labeled_assumed(self):
+        import pwi
+        from pwi_demo import chennai_demo
+        r = pwi.site_pwi(chennai_demo())
+        assert r["data_grade"] == "ASSUMED-DEMO"
+        assert r["site_pwi"]["value"] is not None
+
+
 LIVE = os.environ.get("SUPABASE_URL") and os.environ.get("GEE_PROJECT")
 
 
