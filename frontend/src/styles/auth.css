@@ -17,7 +17,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 1.5rem 3rem;
-  border-bottom: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   background: rgba(10, 15, 24, 0.6);
   backdrop-filter: blur(12px);
   position: sticky;
@@ -127,20 +127,27 @@
 }
 
 @keyframes pulse {
-  0% { transform: scale(1); opacity: 1; }
-  100% { transform: scale(1.2); opacity: 0; }
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
 }
 
 .insight-card {
   position: absolute;
   background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   padding: 1rem;
   border-radius: 12px;
   display: flex;
   align-items: flex-start;
   gap: 1rem;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   font-size: 0.85rem;
 }
 
@@ -148,6 +155,7 @@
   top: 70%;
   right: -10%;
 }
+
 .insight-card {
   top: 20%;
   left: -10%;
@@ -169,8 +177,16 @@
   border-radius: 50%;
   margin-top: 4px;
 }
-.risk-dot.high { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
-.risk-dot.moderate { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
+
+.risk-dot.high {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
+}
+
+.risk-dot.moderate {
+  background: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b;
+}
 
 /* Login Page */
 .login-container {
@@ -187,9 +203,12 @@
 
 .login-bg {
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   background-image: radial-gradient(circle at top right, rgba(14, 165, 233, 0.15), transparent 40%),
-                    radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.1), transparent 40%);
+    radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.1), transparent 40%);
   z-index: 0;
 }
 
@@ -217,8 +236,8 @@
   border-radius: 20px;
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255,255,255,0.05);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255,255,255,0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.02);
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -262,7 +281,7 @@
   width: 100%;
   padding: 0.875rem 1rem 0.875rem 2.75rem;
   background: rgba(2, 6, 23, 0.5);
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
   color: #fff;
   font-size: 0.95rem;
