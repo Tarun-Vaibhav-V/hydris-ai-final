@@ -12,6 +12,15 @@ export const API_URL = (import.meta.env.VITE_API_URL as string) || "http://127.0
 export const supa: SupabaseClient | null =
   SUPA_URL && SUPA_KEY ? createClient(SUPA_URL, SUPA_KEY) : null;
 
+/** Authorization header for the FastAPI service when a user is signed in.
+ * Returns {} for guests, so public endpoints keep working unauthenticated. */
+export async function authHeader(): Promise<Record<string, string>> {
+  if (!supa) return {};
+  const { data } = await supa.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export interface Site {
   id: string;
   name: string;
@@ -131,7 +140,7 @@ export async function loadSites(): Promise<Site[]> {
   // schema_v2's org-isolation RLS can blank the anon read (sites.org_id is not
   // backfilled yet) — fall back to the compute API's service-role listing.
   try {
-    const r = await fetch(`${API_URL}/sites`);
+    const r = await fetch(`${API_URL}/sites`, { headers: { ...(await authHeader()) } });
     if (r.ok) {
       const rows = await r.json();
       if (Array.isArray(rows) && rows.length) return rows as Site[];
@@ -232,7 +241,7 @@ export async function reweight(lat: number, lng: number, ind_weights: Record<str
 export async function addSite(s: { name: string; id?: string; lat: number; lng: number }): Promise<any> {
   const r = await fetch(`${API_URL}/sites`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(await authHeader()) },
     body: JSON.stringify(s),
   });
   if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.detail ?? `HTTP ${r.status}`);

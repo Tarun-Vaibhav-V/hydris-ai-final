@@ -10,12 +10,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 import engine
 import supa
+from auth import optional_user, profile_for, require_user
 from drivers import ENGINES
 from explain import explain as groq_explain
 
@@ -29,11 +30,14 @@ except Exception as e:
     _copilot_ok = False
 
 app = FastAPI(title="Hydris GEE compute", version="0.1")
-# Default stays open for the hackathon demo; set ALLOWED_ORIGINS to a
-# comma-separated list (e.g. the Vercel URL) when deploying.
-_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
+# Locked to local dev origins by default; set ALLOWED_ORIGINS to a comma-separated
+# list (e.g. the Vercel URL) when deploying. Avoid "*" in production — the API
+# carries bearer tokens, so a wildcard would let any site drive it on a user's behalf.
+_DEFAULT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(",") if o.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=_origins,
-                   allow_methods=["*"], allow_headers=["*"])
+                   allow_methods=["GET", "POST"],
+                   allow_headers=["Authorization", "Content-Type"])
 
 _gee_ok = False
 
@@ -390,12 +394,20 @@ class SiteBody(BaseModel):
 
 
 @app.post("/sites")
-def add_site(body: SiteBody):
+def add_site(body: SiteBody, user: dict | None = Depends(optional_user)):
     """Factory input (name, id, lat/lng) -> basin resolve -> profile+PWI+futures
     cached -> basin polygon stored -> site persisted. The pin is fully live on return.
-    Driver explainability computes lazily on first 'Why <risk>?' click (minutes)."""
+    Driver explainability computes lazily on first 'Why <risk>?' click (minutes).
+
+    A logged-in caller's site is stamped with their org_id (private to the org);
+    an anonymous caller (guest demo) creates a public, org-less site."""
     import re
     import uuid
+
+    org_id = None
+    if user:
+        prof = profile_for(user["id"])
+        org_id = prof.get("org_id") if prof else None
 
     name = body.name.strip()
     if not name or len(name) > 120:
@@ -431,6 +443,8 @@ def add_site(body: SiteBody):
     supa.upsert_basin(pfaf, normalize_geometry(geom), props)
 
     site = {"id": site_id, "name": body.name, "lat": body.lat, "lng": body.lng, "pfaf_id": pfaf}
+    if org_id:
+        site["org_id"] = org_id
     supa.upsert_site(site)
     return {"site": site, "overall": prof["overall_gee"],
             "level": engine.classify_risk_level(prof["overall_gee"]), "pwi": pwi["dims"]}
@@ -523,12 +537,21 @@ def subbasins(lat: float, lng: float, level: int = 9, radius_km: float = 75):
     return fc
 
 @app.get("/sites")
-def list_sites():
-    """Service-role read of the portfolio. The frontend uses this as a fallback:
-    schema_v2's org-isolation RLS landed before auth onboarding backfills
-    sites.org_id, so the anon key (and even logged-in users) can read 0 rows."""
+def list_sites(user: dict | None = Depends(optional_user)):
+    """Portfolio read. Public (org-less) demo sites are visible to everyone incl.
+    the guest demo; sites that belong to an org are returned only to members of
+    that org. This replaces the old unconditional service-role dump of every row."""
+    org_id = None
+    if user:
+        prof = profile_for(user["id"])
+        org_id = prof.get("org_id") if prof else None
     try:
-        return supa.client().table("sites").select("*").execute().data
+        q = supa.client().table("sites").select("*")
+        if org_id:
+            rows = q.or_(f"org_id.is.null,org_id.eq.{org_id}").execute().data
+        else:
+            rows = q.is_("org_id", "null").execute().data
+        return rows
     except Exception as e:
         print(f"/sites list failed: {e}")
         raise HTTPException(503, "sites unavailable")
@@ -547,7 +570,7 @@ class OrgBody(BaseModel):
 
 
 @app.post("/organizations")
-def create_organization(body: OrgBody):
+def create_organization(body: OrgBody, user: dict = Depends(require_user)):
     name = body.name.strip()
     if not name or len(name) > 120:
         raise HTTPException(422, "organization name required, max 120 characters")
@@ -562,9 +585,14 @@ def create_organization(body: OrgBody):
 
 
 @app.get("/organizations")
-def list_organizations():
+def list_organizations(user: dict = Depends(require_user)):
+    """Only the caller's own organization — never the full tenant list."""
+    prof = profile_for(user["id"])
+    if not prof or not prof.get("org_id"):
+        return []
     try:
-        return supa.client().table("organizations").select("*").execute().data
+        return (supa.client().table("organizations").select("*")
+                .eq("id", prof["org_id"]).execute().data)
     except Exception as e:
         print(f"/organizations list failed: {e}")
         raise HTTPException(503, "organizations unavailable")
@@ -577,13 +605,45 @@ class UserBody(BaseModel):
 
 
 @app.post("/users")
-def create_user_profile(body: UserBody):
+def create_user_profile(body: UserBody, user: dict = Depends(require_user)):
+    """Create a user_profiles row. Access rules (this endpoint uses the
+    RLS-bypassing service role, so it must enforce them itself):
+      * You may create a profile for SOMEONE ELSE only if you are already an
+        admin of that org (inviting a teammate).
+      * You may create your OWN profile only into an org that has no members
+        yet — the onboarding case, where the org's first user becomes its admin.
+        Self-joining an org that already has members requires an admin to add you.
+    This blocks the previous privilege escalation (anyone POSTing role=admin
+    into any existing org)."""
     if not _UUID_RE.fullmatch(body.id):
         raise HTTPException(422, "id must be a UUID (Supabase auth user id)")
     if not _UUID_RE.fullmatch(body.org_id):
         raise HTTPException(422, "org_id must be a UUID")
     if body.role not in ("admin", "viewer"):
         raise HTTPException(422, "role must be 'admin' or 'viewer'")
+
+    caller_id = user["id"]
+    caller_profile = profile_for(caller_id)
+    try:
+        members = (supa.client().table("user_profiles").select("id")
+                   .eq("org_id", body.org_id).execute().data)
+    except Exception as e:
+        print(f"/users membership check failed: {e}")
+        raise HTTPException(503, "user profiles unavailable")
+
+    if body.id != caller_id:
+        # inviting another user -> caller must be an admin of the target org
+        if not (caller_profile and caller_profile.get("org_id") == body.org_id
+                and caller_profile.get("role") == "admin"):
+            raise HTTPException(403, "only an org admin can add other users")
+    else:
+        # creating your own profile
+        if caller_profile:
+            raise HTTPException(409, "profile already exists")
+        if members:
+            raise HTTPException(403, "organization already has members; ask an admin to add you")
+        body.role = "admin"  # first user of a fresh org is its admin
+
     try:
         res = supa.client().table("user_profiles").upsert(body.model_dump()).execute()
     except Exception as e:
@@ -595,9 +655,12 @@ def create_user_profile(body: UserBody):
 
 
 @app.get("/users/{org_id}")
-def list_org_users(org_id: str):
+def list_org_users(org_id: str, user: dict = Depends(require_user)):
     if not _UUID_RE.fullmatch(org_id):
         raise HTTPException(422, "org_id must be a UUID")
+    prof = profile_for(user["id"])
+    if not prof or prof.get("org_id") != org_id:
+        raise HTTPException(403, "not a member of this organization")
     try:
         return supa.client().table("user_profiles").select("*").eq("org_id", org_id).execute().data
     except Exception as e:

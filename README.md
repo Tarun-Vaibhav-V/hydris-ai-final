@@ -5,12 +5,16 @@ return a multi-risk profile (scarcity / flood / drought / groundwater), **today 
 2030/2050 scenarios**, with **explainable drivers behind every score** — computed from satellite
 data, never invented.
 
-> ⚠️ **This repo intentionally contains live credentials** (`backend/.env`, `frontend/.env`,
-> `data/gen-lang-client-*.json`) so it runs on any machine immediately during the hackathon.
-> **KEEP THE REPO PRIVATE.** Before ever making it public: rotate the Groq key, the Supabase
-> service-role key, the NewsAPI key, and delete/re-issue the GEE service-account JSON —
-> Google auto-scans public GitHub and **disables leaked service-account keys within minutes**,
-> which would kill the demo.
+> 🔐 **Secrets are NOT committed.** Copy each `*.example` file to its real name and fill in
+> your own keys locally — `backend/.env.example` → `backend/.env`, `frontend/.env.example` →
+> `frontend/.env`, and place your GEE service-account JSON at the path in `GEE_SA_KEY_FILE`.
+> These files are git-ignored so real credentials never enter version control.
+>
+> ⚠️ **If you previously committed keys** (they exist in this repo's git history), they are
+> already compromised: **rotate the Groq key, the Supabase service-role key, the NewsAPI key,
+> and delete/re-issue the GEE service-account JSON**, then purge history (`git filter-repo`)
+> before pushing. Google auto-scans public GitHub and disables leaked service-account keys
+> within minutes.
 
 ---
 
@@ -25,13 +29,15 @@ cd hydris-ai
 
 # ---- backend (FastAPI GEE-compute service) ----
 cd backend
+cp .env.example .env          # then edit .env and fill in your real keys
 pip install -r requirements.txt
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
-# .env is already in the repo; GEE_SA_KEY_FILE points at ../data/gen-lang-client-*.json
+# put your GEE service-account JSON where GEE_SA_KEY_FILE points (default: ../data/)
 # verify: curl http://127.0.0.1:8000/health  ->  {"ok":true,"gee":true}
 
 # ---- frontend (new terminal) ----
 cd ../frontend
+cp .env.example .env          # then edit .env and fill in your Supabase anon key
 npm install
 npm run dev
 # open http://localhost:5173
@@ -244,13 +250,15 @@ Composite: renormalize weights over available severities → hazard 0–5 → at
 
 ---
 
-## 9. Secrets inventory (all live in this repo — rotate before going public)
+## 9. Secrets inventory (git-ignored — provide your own, never commit)
 
-| Where | What |
-|---|---|
-| `backend/.env` | `GEE_PROJECT`, `GEE_SA_KEY_FILE` (→ `../data/gen-lang-client-*.json`), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEWS_API_KEY` |
-| `frontend/.env` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public-by-design), `VITE_API_URL` |
-| `data/gen-lang-client-*.json` | Google service-account key for Earth Engine |
+Each row is created from its `*.example` template and stays local only.
+
+| Where | Template | What |
+|---|---|---|
+| `backend/.env` | `backend/.env.example` | `GEE_PROJECT`, `GEE_SA_KEY_FILE` (→ your GEE JSON), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GROQ_API_KEY`, `GROQ_MODEL`, `NEWS_API_KEY` |
+| `frontend/.env` | `frontend/.env.example` | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public-by-design), `VITE_API_URL` |
+| `data/<your>-service-account.json` | — (download from Google Cloud IAM) | Google service-account key for Earth Engine |
 
 ---
 

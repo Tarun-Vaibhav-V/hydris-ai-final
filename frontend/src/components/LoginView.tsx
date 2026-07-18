@@ -30,19 +30,29 @@ export default function LoginView({ onLogin, onBack }: LoginViewProps) {
         if (authErr) throw authErr;
         if (!authData.user) throw new Error("Sign up failed, no user returned.");
 
+        // The org/user endpoints are authenticated server-side, so we must send
+        // the new session's access token. If email confirmation is enabled there
+        // is no session yet — surface that clearly instead of failing opaquely.
+        const token = authData.session?.access_token
+          ?? (await supa.auth.getSession()).data.session?.access_token;
+        if (!token) {
+          throw new Error("Please confirm your email, then sign in to finish setting up your organization.");
+        }
+        const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
         // 2. Create Organization
         const orgRes = await fetch(`${API_URL}/organizations`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders,
           body: JSON.stringify({ name: orgName || 'My Organization' })
         });
         if (!orgRes.ok) throw new Error("Failed to create organization.");
         const orgData = await orgRes.json();
 
-        // 3. Create User Profile linking to Organization
+        // 3. Create User Profile linking to Organization (first user becomes admin)
         const profileRes = await fetch(`${API_URL}/users`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders,
           body: JSON.stringify({ id: authData.user.id, org_id: orgData.id })
         });
         if (!profileRes.ok) throw new Error("Failed to create user profile.");

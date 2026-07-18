@@ -1,6 +1,16 @@
-# NOTE: .env files and the GEE service-account JSON are DELIBERATELY COMMITTED
-# for hackathon portability (see README §9). Keep the repo PRIVATE; rotate keys
-# and purge history before ever going public.
+# SECRETS — never commit. Copy the *.example files and fill in real values locally.
+# Real keys live ONLY in these ignored files (see README §9).
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+
+# GEE service-account JSON key (contains a private key). Keep only locally.
+data/*.json
+!data/drivers_demo.json
+*-service-account*.json
+gen-lang-client-*.json
 
 # dependencies / builds
 node_modules/
